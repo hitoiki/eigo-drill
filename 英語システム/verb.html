@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>かたまりの動詞 暗記フラッシュカード</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* カスタムスクロールバーと3Dフリップアニメーション用スタイル */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    /* カテゴリータブの横スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+    /* 音声モデルのダウンロード中は発音ボタンを琥珀色に、使えないときは灰色にする（その間は日本語モデルか端末の声で代用する） */
+    html[data-voice="loading"] .speak-btn { background: #fef3c7 !important; color: #b45309 !important; }
+    html[data-voice="fallback"] .speak-btn { background: #f1f5f9 !important; color: #64748b !important; }
+  </style>
+  <script type="importmap">
+  {"imports":{"piper-plus":"https://unpkg.com/piper-plus@0.9.1/src/index.js","@piper-plus/g2p":"https://cdn.jsdelivr.net/npm/@piper-plus/g2p@0.5.0/src/index.js","onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs"}}
+  </script>
+</head>
+<!--
+【AI・開発者向けメモ】
+
+【開く想定手順】
+標準「ショートカット」アプリで作成します（初回のみ）。
+「＋」で新規作成し、以下を順に追加：
+1.「ファイルを選択」
+2.「Base64でエンコード」（＞から改行を「なし」に）
+3.「テキスト」（下の文字の直後にBase64を挿入）
+ data:text/html;charset=utf-8;base64,
+ 完成形は次のようになればOK：
+ data:text/html;charset=utf-8;base64,「Base64エンコードされた結果」
+ （「」の部分は文字で打たず、変数（青い札）として差し込む。カンマとの間に空白や改行を入れない）
+4.「URLを開く」
+▶を押し、保存したHTMLを選べばSafariで動きます！（要ネット接続）
+
+【音声モデル】
+日本語と英語で別のモデルを使う。ページ末尾の「日本語」「英語」の選択欄で切り替え、選択はブラウザに保存（data: URL で開いたときはその回だけ）。
+・日本語：CSS10（既定・男性）/ つくよみちゃん / メラ / Miko（いずれも piper-plus 用の多言語モデル）。
+・英語：john（既定・男性）/ LJSpeech / joe・norman・bryce・mike・ryan（男性。rhasspy/piper-voices）/ 日本語と同じモデル。
+  英語専用モデル（john など）は日本語を話せない。英語モデルは日本語の後に読み込み、準備前・失敗時は英語も日本語モデルで読む。
+  ryan だけ非商用ライセンス（CC BY-NC-SA 4.0）。
+・「URL・リポジトリ名を指定…」：piper 形式の .onnx の URL か HuggingFace のリポジトリ名を入れる。
+  URL の場合、同じ場所に .onnx.json（または config.json）が必要。
+  1言語だけの通常の piper モデル（rhasspy/piper-voices 系）は、コード内の fetch の補い処理で読めるようにしている。
+・日本語モデルも使えないときは端末の声（Web Speech API）で読む。
+・話す速さ：ページ末尾で言語ごとに とてもゆっくり / ゆっくり / 標準 / 速め を選ぶ（合成時に伸ばすので声の高さは変わらない）。
+  ページ内の「英語速度」などの再生速度は、これに掛け算でかかる。
+・表記：つくよみちゃんは「Piper Plus:つくよみちゃん」が利用条件で必須。ほかもモデル名とライセンスをページ末尾に出している。
+
+【音声ファイル（端末に置いてダウンロードを省く）】
+開くと画面下に「📁 音声ファイルを選ぶ / 🌐 ネットから読む」が出る。選ぶまでは端末の声で読む。
+・端末（iPhone の「ファイル」アプリなど）のフォルダに下のファイルを置き、「📁 音声ファイルを選ぶ」でまとめて選ぶ。
+  ページが取りに行くファイルと同じ名前のものは、ダウンロードせず選んだファイルを使う（ファイル名は変えないこと）。
+  data: URL で開くと覚えておけないので、開くたびに選び直す。
+・「🌐 ネットから読む」を一度押すと、次からは自動でネットから読む（data: URL で開いたときを除く）。
+・既定（CSS10 + john）に要るファイル（合計 約200MB）：
+  css10-ja-6lang-fp16.onnx / config.json …… CSS10 本体と設定
+    https://huggingface.co/ayousanz/piper-plus-css10-ja-6lang/resolve/main/ （の下に各ファイル名）
+  en_US-john-medium.onnx / en_US-john-medium.onnx.json …… john 本体と設定
+    https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium/
+  piper_plus_wasm_bg.wasm …… 日本語の読み方辞書（約60MB）
+    https://unpkg.com/piper-plus@0.9.1/dist/rust-wasm/
+  ort-wasm-simd-threaded.jsep.wasm …… 推論エンジン
+    https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/
+  pinyin_single.json / pinyin_phrases.json …… 中国語用（モデルが読み込む）  https://unpkg.com/piper-plus@0.9.1/assets/
+・ほかのモデルを使うときは、そのモデルの .onnx と設定（.onnx.json か config.json）を一緒に選ぶ。
+  選んだ .onnx が候補のモデルのものなら、選択欄もそのモデルに切り替わる。
+・選んでいないファイル、プログラム部分、英語の発音辞書（cmudict）はネットから取る（数MB。端末のファイルでは置き換えられない）。
+
+【JSON】
+カードの単語はHTMLに書かず、verb_flashcards.json に分けてある。JSONは基本的にAIが作る想定。
+・JSONはHTMLと別のフォルダに置く運用を想定（同じフォルダとは限らない）。ページはファイル選択で読むだけで、場所は問わない。
+・初回は「📂 JSON読込」で verb_flashcards.json（またはAIが作ったJSON）を読み込む。読み込むまでは単語なしで、読込を促す表示になる。
+・単語を増やす・直すときは verb_flashcards.json を編集（AIに頼む）して読み込み直す。
+・頼まれたら、下の形式の正しいJSON（コメントなし、ダブルクォート）だけを出力する。
+・「⬇ 書き出し」で今の単語をJSONで保存（見本になる）。
+・読み込んだ単語はブラウザに保存される。ただし data: URL で開くと保存されず、開くたびに読み込みが要る。
+・形式：次のオブジェクトの配列。category, en, ja は必須の文字列、note は任意。
+  欠けていると「何件目に何がない」と表示して読み込まない。
+ { "category": "一般", "en": "go home", "ja": "帰る", "note": "補足（答えの下に表示）" }
+・各項目の使われ方：
+ category：カテゴリのタブになる（JSONに出てくる順で自動で作られる）
+ en：英語。「人」「~」は読み上げで someone / something になる。(…) は入力テストで省略してよい部分
+ ja：日本語。複数の意味は「・」で区切る（入力テストではどれか1つ合えば正解）
+・学習記録（覚えた／苦手）は category・en・ja の組で覚えるので、同じカードなら差し替えても残る。
+
+以下に300文字以内でメモを付け加えて構いません
+【作業メモ】
+【作業メモ終わり】
+-->
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ヘッダー -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          英
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">かたまりの動詞リスト</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ランダム単語帳 & クイズ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- ハンズフリー自動練習ボタン（ヘッダー） -->
+        <button id="btn-toggle-handsfree-panel" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 transition text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm" title="ハンズフリー自動練習を開く">
+          <span>🎧</span>
+          <span>自動練習</span>
+          <span id="header-hf-badge" class="hidden w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+        </button>
+
+        <!-- 単語一覧モーダルボタン -->
+        <button id="btn-open-list" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-xs sm:text-sm font-medium flex items-center gap-1.5" title="単語一覧を見る">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+          <span class="hidden sm:inline">一覧</span>
+        </button>
+
+        <!-- ダークモード切替 -->
+        <button id="btn-theme" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="テーマ切り替え">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 sm:py-6 flex flex-col gap-4">
+
+    <!-- ==========================================
+         ハンズフリー自動練習（オート再生）パネル
+         ========================================== -->
+    <section id="handsfree-panel" class="hidden bg-gradient-to-br from-emerald-50/90 to-teal-50/90 dark:from-slate-900 dark:to-emerald-950/40 p-4 sm:p-5 rounded-2xl border-2 border-emerald-300 dark:border-emerald-800/80 shadow-md transition-all">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🎧</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
+              ハンズフリー自動練習モード
+              <span id="hf-status-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                停止中
+              </span>
+            </h2>
+            <p class="text-[11px] sm:text-xs text-emerald-800/80 dark:text-emerald-300/70">画面を見ずに耳と声だけで反復トレーニング</p>
+          </div>
+        </div>
+        <button id="btn-close-handsfree" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800 transition" title="パネルを閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- 大きな再生・一時停止・停止コントロール -->
+      <div class="grid grid-cols-3 gap-2.5 mb-4">
+        <button id="btn-hf-play" class="col-span-2 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+          <svg id="icon-hf-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+          <svg id="icon-hf-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+          <span id="text-hf-play">自動練習をスタート</span>
+        </button>
+
+        <button id="btn-hf-stop" disabled class="py-3.5 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:pointer-events-none border border-slate-200 dark:border-slate-700 font-bold text-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"></path></svg>
+          <span>停止</span>
+        </button>
+      </div>
+
+      <!-- 詳細オプション設定グリッド -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <!-- 考える時間 -->
+        <div class="bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-xl border border-emerald-200/70 dark:border-slate-800">
+          <label for="hf-think-sec" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">考える時間</label>
+          <select id="hf-think-sec" class="w-full bg-transparent font-bold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="2">2秒</option>
+            <option value="3" selected>3秒 (標準)</option>
+            <option value="5">5秒</option>
+            <option value="7">7秒</option>
+          </select>
+        </div>
+
+        <!-- 答え確認時間 -->
+        <div class="bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-xl border border-emerald-200/70 dark:border-slate-800">
+          <label for="hf-answer-sec" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">答え確認時間</label>
+          <select id="hf-answer-sec" class="w-full bg-transparent font-bold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="2">2秒</option>
+            <option value="3" selected>3秒 (標準)</option>
+            <option value="5">5秒</option>
+          </select>
+        </div>
+
+        <!-- 音声読み上げモード -->
+        <div class="bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-xl border border-emerald-200/70 dark:border-slate-800">
+          <label for="hf-voice-mode" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">音声読み上げ</label>
+          <select id="hf-voice-mode" class="w-full bg-transparent font-bold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="both" selected>英語＋日本語</option>
+            <option value="en-only">英語のみ</option>
+            <option value="none">読み上げなし</option>
+          </select>
+        </div>
+
+        <!-- 発話速度 -->
+        <div class="bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-xl border border-emerald-200/70 dark:border-slate-800">
+          <label for="hf-speech-rate" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">英語スピード</label>
+          <select id="hf-speech-rate" class="w-full bg-transparent font-bold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="0.8">0.8x (ゆっくり)</option>
+            <option value="1.0" selected>1.0x (標準)</option>
+            <option value="1.2">1.2x (速め)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 追加オプション（リピート発音 & ループ再生） -->
+      <div class="mt-3 pt-2.5 border-t border-emerald-200/60 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700 dark:text-slate-300">
+          <input type="checkbox" id="hf-repeat-en" checked class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4">
+          <span>英→日モード時、答え後に英語を再発音</span>
+        </label>
+
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700 dark:text-slate-300">
+          <input type="checkbox" id="hf-loop" checked class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4">
+          <span>最後まで行ったらループ再生</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- コントロールパネル：出題方向 & シャッフル & 苦手フィルター -->
+    <div class="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- 出題モード切替 -->
+      <div class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex-1">
+        <button id="mode-en-ja" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400">
+          英語 → 日本語
+        </button>
+        <button id="mode-ja-en" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+          日本語 → 英語
+        </button>
+      </div>
+
+      <!-- サブコントロール -->
+      <div class="flex items-center justify-between sm:justify-end gap-2">
+        <!-- 苦手のみトグル -->
+        <button id="btn-review-only" class="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/30">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>苦手のみ (<span id="review-count-badge">0</span>)</span>
+        </button>
+
+        <!-- シャッフルボタン -->
+        <button id="btn-shuffle" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition" title="カードをシャッフル">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span>シャッフル</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- カテゴリー選択タブ -->
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="category-tabs">
+      <!-- JSで動的生成 -->
+    </div>
+
+    <!-- 進捗ステータスバー -->
+    <div class="flex items-center justify-between text-xs sm:text-sm px-1">
+      <div class="flex items-center gap-2 text-slate-600 dark:text-slate-400 font-medium">
+        <span>カード: <strong id="progress-index" class="text-slate-900 dark:text-white">1</strong> / <span id="progress-total">0</span></span>
+        <span class="text-slate-300 dark:text-slate-700">|</span>
+        <span class="text-emerald-600 dark:text-emerald-400 font-semibold">習得済: <span id="mastered-count">0</span></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400 select-none">
+          <input type="checkbox" id="toggle-typing" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+          <span>入力テスト</span>
+        </label>
+        <button id="btn-reset-progress" class="text-xs text-slate-400 hover:text-rose-500 underline ml-2 transition">記録リセット</button>
+      </div>
+    </div>
+
+    <!-- 単語データ（JSON）の差し替え -->
+    <div class="flex flex-wrap items-center gap-1.5 text-xs px-1 text-slate-500 dark:text-slate-400">
+      <span id="word-info" class="mr-auto"></span>
+      <button id="btn-word-load" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold transition">📂 JSON読込</button>
+      <button id="btn-word-export" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold transition">⬇ 書き出し</button>
+      <input type="file" id="word-file" accept=".json,application/json" class="hidden">
+    </div>
+
+    <!-- プログレスバー -->
+    <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+      <div id="progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <!-- フラッシュカード本体 -->
+    <div id="card-container" class="relative w-full min-h-[260px] sm:min-h-[310px] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-6 sm:p-8 flex flex-col justify-between transition-all duration-200 select-none overflow-hidden">
+
+      <!-- ハンズフリー進行バー（カード最上部に視覚表示） -->
+      <div id="hf-timer-bar-wrapper" class="hidden absolute top-0 left-0 right-0 h-1.5 bg-slate-100 dark:bg-slate-800">
+        <div id="hf-timer-bar" class="h-full bg-emerald-500 transition-all duration-75" style="width: 100%"></div>
+      </div>
+
+      <!-- カード上部：カテゴリーバッジ & ステータス & 音声ボタン -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="card-category" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+            一般
+          </span>
+          <span id="card-status-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- ハンズフリーカウントダウン表示バッジ -->
+          <div id="hf-countdown-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="hf-phase-text">シンキング: 3.0s</span>
+          </div>
+
+          <!-- 発音ボタン（押すと英語を1回読み上げる。ON/OFF ではないので、スピーカーではなく再生の絵にしている） -->
+          <button id="btn-speak" class="speak-btn flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition" title="英語の発音を聞く (Sキー)">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.34-5.89a1.5 1.5 0 000-2.54L6.3 2.84z"></path></svg>
+            <span id="btn-speak-label">発音</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- カード中央：問題文と答えエリア -->
+      <div id="card-body" class="my-auto py-6 flex flex-col items-center justify-center text-center cursor-pointer">
+        <!-- 問題（表面） -->
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2" id="prompt-label">
+          ENGLISH
+        </div>
+        <h2 id="card-prompt" class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug break-words max-w-full">
+          go home
+        </h2>
+
+        <!-- タイピング入力欄（オプションON時に表示） -->
+        <div id="typing-area" class="hidden w-full max-w-md mt-5" onclick="event.stopPropagation()">
+          <div class="flex gap-2">
+            <input type="text" id="typing-input" placeholder="答えを入力してEnter..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button id="btn-check-typing" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+              判定
+            </button>
+          </div>
+          <p id="typing-feedback" class="mt-2 text-sm font-bold hidden"></p>
+        </div>
+
+        <!-- 答え（裏面・表示切替） -->
+        <div id="answer-section" class="hidden w-full mt-6 pt-6 border-t border-dashed border-slate-200 dark:border-slate-700 flex flex-col items-center animate-fade-in">
+          <div class="text-xs font-semibold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 mb-1" id="answer-label">
+            MEANING
+          </div>
+          <p id="card-answer" class="text-xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400 leading-snug">
+            帰る
+          </p>
+          <p id="card-note" class="hidden mt-2 text-xs sm:text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-3 py-1 rounded-lg font-medium">
+          </p>
+        </div>
+      </div>
+
+      <!-- カード下部：ヒントまたは操作ガイド -->
+      <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 pt-2">
+        <span id="tap-hint">カードをタップ または [Space] で答えを表示</span>
+        <span class="hidden sm:inline">[← / →] で前後移動</span>
+      </div>
+    </div>
+
+    <!-- アクションボタンエリア -->
+    <div class="flex flex-col gap-3">
+      <!-- 答えを見るボタン（未表示時） -->
+      <button id="btn-show-answer" class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+        <span>答えを見る</span>
+        <span class="text-xs font-normal opacity-80 hidden sm:inline">(Space)</span>
+      </button>
+
+      <!-- 自己評価ボタン（答え表示後） -->
+      <div id="assessment-buttons" class="hidden grid grid-cols-2 gap-3">
+        <button id="btn-mark-review" class="py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-amber-500/20 transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+          <span>🤔 まだ・苦手</span>
+          <span class="text-xs font-normal opacity-90">(1キー / 再出題)</span>
+        </button>
+        <button id="btn-mark-mastered" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+          <span>🎉 覚えた！</span>
+          <span class="text-xs font-normal opacity-90">(2キー / 次へ)</span>
+        </button>
+      </div>
+
+      <!-- 前へ / 次へ ナビゲーション -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="btn-prev" class="py-3 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+          <span>前のカード</span>
+        </button>
+        <button id="btn-next" class="py-3 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+          <span>次のカード</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- トースト通知（alert代替） -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg">
+    メッセージ
+  </div>
+
+  <!-- 単語一覧モーダル -->
+  <div id="list-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl max-h-[85vh] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold">収録フレーズ一覧</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">全 <span id="modal-total-count">0</span> フレーズ（検索・音声確認が可能）</p>
+        </div>
+        <button id="btn-close-list" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- 検索バー -->
+      <div class="p-3 sm:px-5 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800">
+        <input type="text" id="list-search" placeholder="英語または日本語で検索..." class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <!-- リスト本体 -->
+      <div id="list-content" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 p-2 sm:p-4">
+        <!-- JSで描画 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 確認ダイアログモーダル（confirm代替） -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 text-center">
+      <h3 class="text-lg font-bold mb-2">学習記録のリセット</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">「覚えた！」「苦手」の記録をすべて初期化しますか？</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-confirm-cancel" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm transition">
+          キャンセル
+        </button>
+        <button id="btn-confirm-ok" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+
+    // ===== 音声再生 =====
+    // - piper-plus でブラウザ内合成した WAV を 1 つの <audio> で再生（参考/voiceDemo.html）
+    // - 発話の合間は無音ループを流して iOS のバックグラウンド・画面ロック中も止まらないようにする（参考/loopDemo.html）
+    // - 日本語と英語で別のモデルを使う。英語モデルの準備前・失敗時は日本語モデル（多言語対応）で英語も読み、
+    //   日本語モデルも使えなければ speechSynthesis（端末の声）で代用する
+
+    // 音声モデル。言語ごとに、下の候補か、piper 形式 .onnx の URL / HuggingFace のリポジトリ名を選べる。
+    // 選んだモデルは localStorage に保存（data: URL で開いたときは保存されず、その回だけ有効）。
+    // モデルなどの大きいファイルは、端末に置いたファイルを「📁 音声ファイルを選ぶ」で渡せばダウンロードしない（下の fetch を参照）。
+    // credit はページ末尾に出す表記（つくよみちゃんは利用条件で必須。ほかはモデル名とライセンス）
+    const HF = "https://huggingface.co/";
+    const rhasspy = (name, license) => ({ name: `${name}（男性）`, credit: `英語: ${name} (rhasspy/piper-voices, ${license})`,
+      url: `${HF}rhasspy/piper-voices/resolve/main/en/en_US/${name}/medium/en_US-${name}-medium.onnx` });
+    const VOICES = {
+      ja: { label: "日本語", def: "css10", presets: {
+        tsukuyomi: { name: "つくよみちゃん（女性）", credit: "Piper Plus:つくよみちゃん",
+          url: `${HF}ayousanz/piper-plus-tsukuyomi-chan/resolve/main/tsukuyomi-chan-6lang-fp16.onnx` },
+        css10: { name: "CSS10（男性）", credit: "Piper Plus:CSS10",
+          url: `${HF}ayousanz/piper-plus-css10-ja-6lang/resolve/main/css10-ja-6lang-fp16.onnx` },
+        mera: { name: "メラ（女性）", credit: "メラ (kizuna-intelligence, Apache-2.0)",
+          url: `${HF}kizuna-intelligence/piper-plus-mera-multilingual/resolve/main/mera-multilingual.onnx` },
+        miko: { name: "Miko（女性）", credit: "Miko (AITuber OnAir, MIT)",
+          url: `${HF}shinshin86/aituber-onair-miko-voice-piper-plus/resolve/main/sample-voice-v2.onnx` } } },
+      en: { label: "英語", def: "john", presets: {
+        ljspeech: { name: "LJSpeech（女性）", credit: "英語: LJSpeech (piper-plus/piper-ljspeech, CC BY-SA 4.0)",
+          url: `${HF}piper-plus/piper-ljspeech/resolve/main/my_ljspeech_piper_voice.onnx` },
+        joe: rhasspy("joe", "CC0"), john: rhasspy("john", "public domain"), norman: rhasspy("norman", "public domain"),
+        bryce: rhasspy("bryce", "public domain"), mike: rhasspy("mike", "CC0"), ryan: rhasspy("ryan", "CC BY-NC-SA 4.0"),
+        same: { name: "日本語と同じモデル", credit: "" } } },
+    };
+    for (const [lang, v] of Object.entries(VOICES)) {
+      v.key = `voice_model_${lang}`;
+      try { v.model = localStorage.getItem(v.key) || v.def; } catch { v.model = v.def; }
+      Object.assign(v, { engine: null, state: "loading", progress: 0, loadId: 0, speed: 1 });
+      try { v.speed = +localStorage.getItem(`voice_speed_${lang}`) || 1; } catch {}
+    }
+    const voiceOf = lang => {
+      const v = VOICES[lang], short = v.model.split("/").pop();
+      return v.presets[v.model] ?? { name: short, credit: `${v.label}: ${short}` };
+    };
+    const modelUrl = lang => { const v = VOICES[lang]; return v.presets[v.model]?.url ?? v.model; };
+    const credit = () => Object.keys(VOICES).map(l => voiceOf(l).credit).filter(Boolean).join(" / ");
+    /** 言語 lang の合成に使うエンジン。英語モデルがなければ日本語モデルで代用 */
+    const engineFor = lang => (lang === "en" && VOICES.en.engine) || VOICES.ja.engine;
+
+    const audio = new Audio();
+    audio.setAttribute("playsinline", "");
+    const SILENCE = URL.createObjectURL(silentWav());
+    const cache = new Map(); // `${lang}${text}` -> Promise<objectURL|null>
+    let queue = Promise.resolve(), finish = null, keepAliveOn = false, early = [];
+
+    // 利用条件のクレジット・読み込み状況・言語ごとのモデル選択をページ末尾に表示
+    const badge = document.createElement("div");
+    badge.style.cssText = "font-size:11px;opacity:.7;text-align:center;margin:12px 0;line-height:2";
+    const badgeText = document.createElement("div");
+    const SPEEDS = [[0.7, "とてもゆっくり"], [0.85, "ゆっくり"], [1, "標準"], [1.15, "速め"]];
+    const filePick = Object.assign(document.createElement("input"), { type: "file", multiple: true, hidden: true });
+    filePick.addEventListener("change", () => { useLocalFiles([...filePick.files]); filePick.value = ""; });
+    const button = (text, css, onclick) => Object.assign(document.createElement("button"), { textContent: text, onclick, style: css });
+    badge.append(badgeText, filePick, button("📁 音声ファイルを選ぶ", "font-size:11px", () => filePick.click()), " ");
+    // 音声ファイルを選ぶまで画面下に出す案内（選ぶ／ネットから読む／閉じる）
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;display:flex;flex-wrap:wrap;gap:6px 8px;" +
+      "align-items:center;justify-content:center;padding:10px;border-radius:12px;background:#1e293b;color:#fff;font-size:13px;box-shadow:0 4px 16px #0005";
+    const barBtn = "font-size:13px;padding:6px 10px;border-radius:8px;border:0;font-weight:bold";
+    bar.append("🔊 端末に置いた音声ファイルを選ぶと、ダウンロードなしで声が使えます（それまでは端末の声）",
+      button("📁 音声ファイルを選ぶ", barBtn + ";background:#f59e0b;color:#fff", () => filePick.click()),
+      button("🌐 ネットから読む", barBtn, () => { try { localStorage.setItem("voice_source", "net"); } catch {} startVoices(); }),
+      button("×", barBtn + ";background:transparent;color:#fff", () => bar.remove()));
+    for (const [lang, v] of Object.entries(VOICES)) {
+      const label = document.createElement("label");
+      label.append(`${v.label}: `, v.select = document.createElement("select"), " ");
+      v.select.style.fontSize = "11px";
+      v.select.addEventListener("change", () => chooseModel(lang));
+      // 話す速さ。合成時に音素の長さを変える（再生速度と違い、声の高さが変わらない）
+      const speed = document.createElement("select");
+      speed.style.fontSize = "11px";
+      speed.setAttribute("aria-label", `${v.label}の話す速さ`);
+      speed.append(...SPEEDS.map(([value, name]) => new Option(name, value)));
+      speed.value = v.speed;
+      if (speed.value === "") { v.speed = 1; speed.value = "1"; }
+      speed.addEventListener("change", () => {
+        v.speed = +speed.value;
+        try { localStorage.setItem(`voice_speed_${lang}`, speed.value); } catch {}
+        clearCache(lang); // 速さ違いの合成結果を捨てる
+      });
+      label.append(speed, " ");
+      badge.append(label);
+    }
+    document.body.append(badge); // module スクリプトは HTML 解析後に実行されるので body はある
+
+    // 音声モデルの状態。<html data-voice="loading|ready|fallback"> と "voicestate" イベントでページに知らせる。
+    // loading（どれかのモデルをダウンロード中）の間は代わりの声、fallback（日本語モデルが使えない）は端末の声で読む。
+    const voiceState = { state: "loading", progress: 0 };
+    function setVoiceState(state, progress = voiceState.progress) {
+      Object.assign(voiceState, { state, progress });
+      document.documentElement.dataset.voice = state;
+      document.dispatchEvent(new CustomEvent("voicestate", { detail: voiceState }));
+    }
+
+    /** 各言語の状態から、ページ全体の状態とページ末尾の表示を作る */
+    function updateVoiceState() {
+      const used = Object.values(VOICES).filter(v => v.model !== "same");
+      const loading = used.find(v => v.state === "loading");
+      const noVoice = VOICES.ja.state === "fallback" || VOICES.ja.state === "waiting";
+      voiceState.waiting = VOICES.ja.state === "waiting"; // 音声ファイル未選択
+      setVoiceState(loading ? "loading" : noVoice ? "fallback" : "ready", loading?.progress ?? 100);
+      badgeText.textContent = [
+        ...used.map(v => v.state === "loading" ? `${v.label}モデル準備中… ${v.progress}%`
+          : v.state === "waiting" ? `${v.label}: 音声ファイル未選択（端末の声で読み上げ）`
+          : v.state === "fallback" ? `${v.label}モデルを読み込めません（代わりの声で読み上げ）` : ""),
+        localFiles.size ? `端末のファイル ${localFiles.size}個を使用` : "",
+        `音声: ${credit()}`,
+      ].filter(Boolean).join(" / ");
+      if (navigator.mediaSession?.metadata) navigator.mediaSession.metadata.artist = credit();
+    }
+
+    // 音声エンジンは import() で読み込む。import 文だと、読み込めない環境（アプリ内プレビューなど）で
+    // スクリプト全体が止まって画面が真っ白になるため。読めなければ端末の読み上げで代用する
+    let libs = null;
+    const loadLibs = () => libs ??= Promise.all([import("piper-plus"), import("onnxruntime-web")]).then(([{ PiperPlus }, ort]) => {
+      ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+      return { PiperPlus, ort };
+    });
+
+    // 1言語だけのモデル（LJSpeech など通常の piper 形式）は config に language_id_map がなく、
+    // piper-plus 0.9.1 は全言語（日本語の OpenJTalk も）を準備しようとして失敗する。
+    // そこで config を読むときに language_id_map を補って準備する言語を絞り、読み込み後に外す（残すと lid 入力を渡して失敗する）
+    //
+    // また、「📁 音声ファイルを選ぶ」で選んだファイルと同じ名前のファイルを取りに行くときは、ダウンロードせずそれを返す
+    // （モデル .onnx・設定 .onnx.json / config.json・日本語辞書入りの piper_plus_wasm_bg.wasm・ort-wasm-*.wasm）。
+    // config.json は名前がかぶるので、同じ場所の .onnx も選ばれているときだけ使う。
+    const localFiles = new Map(); // ファイル名 -> File
+    const fileName = url => decodeURIComponent(String(url).split(/[?#]/)[0].split("/").pop());
+    const dirOf = url => String(url).split(/[?#]/)[0].replace(/[^/]*$/, "");
+    function localFile(url) {
+      const name = fileName(url);
+      if (localFiles.has(name) && name !== "config.json") return localFiles.get(name);
+      if (name !== "config.json" && !name.endsWith(".onnx.json")) return undefined;
+      // 同じ場所の .onnx が選ばれていれば、その設定として config.json を使う（.onnx.json がないモデル用。オフラインでも探しに行かない）
+      const paired = Object.keys(VOICES).map(modelUrl).some(m => dirOf(m) === dirOf(url) && localFiles.has(fileName(m)));
+      return paired ? localFiles.get("config.json") : undefined;
+    }
+    const fetch0 = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = String(input?.url ?? input), file = localFile(url);
+      const res = file
+        ? new Response(file, { headers: { "content-type": url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream", "content-length": String(file.size) } })
+        : await fetch0(input, init);
+      if (!res.ok || !/(\.onnx\.json|config\.json)(\?|$)/.test(url)) return res;
+      try {
+        const c = await res.clone().json();
+        if (!c.phoneme_id_map || c.language_id_map || !c.language?.code) return res;
+        Object.assign(c, { language_id_map: { [c.language.code.split(/[-_]/)[0]]: 0 }, singleLanguage: true });
+        return new Response(JSON.stringify(c), { headers: { "content-type": "application/json" } });
+      } catch { return res; }
+    };
+
+    /** 言語 lang のモデルを読み込んでエンジンを差し替える */
+    function loadModel(lang) {
+      const v = VOICES[lang], id = ++v.loadId, old = v.engine;
+      const set = (state, progress = v.progress) => { if (id === v.loadId) { Object.assign(v, { state, progress }); updateVoiceState(); } };
+      v.engine = null;
+      if (old) queue.then(() => old.dispose?.()).catch(() => {});
+      clearCache(lang === "ja" ? "" : lang); // 英語は日本語モデルで代用することがあるので、日本語の変更では全部消す
+      renderSelect(lang);
+      if (v.model === "same") return Promise.resolve(set("ready", 100));
+      set("loading", 0);
+      return loadLibs().then(({ PiperPlus, ort }) => PiperPlus.initialize({
+        model: modelUrl(lang), ort, showModelNotice: false,
+        onProgress: ({ progress }) => set("loading", Math.round((progress ?? 0) * 100)),
+      })).then(e => {
+        if (id !== v.loadId) return e.dispose?.(); // 読み込み中に別のモデルが選ばれた
+        if (e._config?.singleLanguage) delete e._config.language_id_map; // 上の fetch の補いを外す（piper-plus 0.9.1 の内部）
+        v.engine = e;
+        clearCache(lang === "ja" ? "" : lang);
+        set("ready", 100);
+        early.splice(0).slice(-2).forEach(([t, l]) => synth(t, l)); // 準備前に頼まれた先読み（初回推論のウォームアップも兼ねる）
+      }).catch(err => { if (id === v.loadId) { console.error(err); set("fallback"); } });
+    }
+
+    function renderSelect(lang) {
+      const v = VOICES[lang];
+      const opts = { ...Object.fromEntries(Object.entries(v.presets).map(([k, p]) => [k, p.name])),
+        [v.model]: voiceOf(lang).name, "": "URL・リポジトリ名を指定…" };
+      v.select.replaceChildren(...Object.entries(opts).map(([value, label]) => new Option(label, value)));
+      v.select.value = v.model;
+    }
+
+    function chooseModel(lang) {
+      const v = VOICES[lang];
+      const next = v.select.value || prompt(
+        `${v.label}の音声モデル：piper 形式の ONNX モデルの URL、または HuggingFace のリポジトリ名\n` +
+        "（例: https://example.com/voice.onnx / ayousanz/piper-plus-css10-ja-6lang）\n" +
+        "※ URL の場合、同じ場所に .onnx.json（または config.json）が必要", "")?.trim();
+      if (!next || next === v.model) return renderSelect(lang);
+      v.model = next;
+      try { localStorage.setItem(v.key, next); } catch {}
+      loadModel(lang);
+    }
+
+    /** モデルを読み込み始める。日本語を先に、終わってから英語（同時だと最初の問題の声が遅れる） */
+    function startVoices() {
+      bar.remove();
+      return loadModel("ja").finally(() => loadModel("en"));
+    }
+
+    /** 選ばれた端末のファイルを使う。候補のモデルのファイルが入っていれば、そのモデルに切り替える */
+    function useLocalFiles(files) {
+      files.forEach(f => localFiles.set(f.name, f));
+      for (const [lang, v] of Object.entries(VOICES)) {
+        if (localFiles.has(fileName(modelUrl(lang)))) continue;
+        const hit = Object.keys(v.presets).find(k => v.presets[k].url && localFiles.has(fileName(v.presets[k].url)));
+        if (hit) { v.model = hit; try { localStorage.setItem(v.key, hit); } catch {} }
+      }
+      startVoices();
+    }
+
+    // 起動時：「ネットから読む」を選んだことがあればすぐ読み込む。なければ音声ファイルを選ぶまで端末の声で待つ
+    Object.keys(VOICES).forEach(renderSelect);
+    let voiceSource = null;
+    try { voiceSource = localStorage.getItem("voice_source"); } catch {}
+    if (voiceSource === "net") startVoices();
+    else {
+      Object.values(VOICES).forEach(v => { v.state = "waiting"; });
+      updateVoiceState();
+      document.body.append(bar);
+    }
+
+    if ("audioSession" in navigator) navigator.audioSession.type = "playback"; // マナーモードでも鳴らす (iOS 16.4+)
+    // iOS はユーザー操作中に一度 play() した <audio> でないと後から鳴らせないので、最初のタップで解錠
+    document.addEventListener("pointerdown", () => {
+      if (!audio.src) audio.src = SILENCE;
+      audio.play().then(() => { if (!finish && !keepAliveOn) audio.pause(); }).catch(() => {});
+    }, { once: true, capture: true });
+
+    /** lang で始まるキャッシュを消す（"" なら全部） */
+    function clearCache(lang) {
+      for (const [k, p] of cache) if (k.startsWith(lang)) { cache.delete(k); p.then(u => u && URL.revokeObjectURL(u)); }
+    }
+
+    /** 合成して objectURL を返す（キャッシュ・直列実行）。使えるモデルがなければ null */
+    function synth(text, lang) {
+      const engine = engineFor(lang);
+      if (!engine) return Promise.resolve(null);
+      const key = lang + text;
+      if (!cache.has(key)) {
+        if (cache.size >= 60) { const [k, p] = cache.entries().next().value; cache.delete(k); p.then(u => u && URL.revokeObjectURL(u)); }
+        const job = queue.then(() => engine.synthesize(text, { language: lang, lengthScale: 1 / VOICES[lang].speed })).then(r => URL.createObjectURL(r.toBlob()));
+        queue = job.catch(() => {});
+        cache.set(key, job.catch(err => (console.error(err), null)));
+      }
+      return cache.get(key);
+    }
+
+    function fallbackSpeak(text, lang, rate) {
+      return new Promise(resolve => {
+        if (!window.speechSynthesis) return setTimeout(resolve, 1000);
+        const u = new SpeechSynthesisUtterance(text);
+        Object.assign(u, { lang: lang === "ja" ? "ja-JP" : "en-US", rate: rate * VOICES[lang].speed, onend: resolve, onerror: resolve });
+        speechSynthesis.speak(u);
+      });
+    }
+
+    /** 発話していない間の状態：keepAlive 中は無音ループ、そうでなければ停止 */
+    function idle() {
+      if (!keepAliveOn) return audio.pause();
+      Object.assign(audio, { loop: true, src: SILENCE });
+      audio.play().catch(() => {});
+    }
+
+    /** 先読み（問題表示時に呼ぶと、再生時の待ち時間がなくなる） */
+    const prefetch = (text, lang) => { engineFor(lang) ? synth(text, lang) : early.push([text, lang]); };
+
+    /** text を読み上げ、終了（または stop()）で resolve する。lang は "ja" | "en" */
+    function speak(text, lang, rate = 1) {
+      stop();
+      return new Promise(resolve => {
+        const end = () => {
+          if (finish !== end) return;
+          finish = audio.onended = audio.onerror = null;
+          idle();
+          resolve();
+        };
+        finish = end;
+        synth(text, lang).then(url => {
+          if (finish !== end) return;
+          if (!url) return fallbackSpeak(text, lang, rate).then(end);
+          Object.assign(audio, { loop: false, src: url, defaultPlaybackRate: rate, playbackRate: rate, onended: end, onerror: end });
+          audio.play().catch(end);
+        });
+      });
+    }
+
+    /** 再生中の発話を止める（待っている speak() は resolve される） */
+    function stop() {
+      finish?.();
+      window.speechSynthesis?.cancel();
+    }
+
+    /** ハンズフリー中は true にして、発話の合間も音声セッションを保つ */
+    function keepAlive(on) {
+      keepAliveOn = on;
+      if (!finish) idle();
+    }
+
+    /** ロック画面・イヤホンの再生/一時停止ボタンをページの操作に割り当てる */
+    function bindMediaKeys(title, { play, pause }) {
+      if (!("mediaSession" in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist: credit() });
+      navigator.mediaSession.setActionHandler("play", play);
+      navigator.mediaSession.setActionHandler("pause", pause);
+    }
+
+    function silentWav(sec = 2, rate = 8000) {
+      const n = sec * rate, v = new DataView(new ArrayBuffer(44 + n * 2));
+      const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt ");
+      [[16, 16, 4], [20, 1, 2], [22, 1, 2], [24, rate, 4], [28, rate * 2, 4], [32, 2, 2], [34, 16, 2]]
+        .forEach(([o, val, size]) => size === 4 ? v.setUint32(o, val, true) : v.setUint16(o, val, true));
+      str(36, "data"); v.setUint32(40, n * 2, true);
+      return new Blob([v], { type: "audio/wav" });
+    }
+
+    // ===== スリープ防止 =====
+    // 画面スリープ防止（3ページで同じコード）。ON の間は、OS に解除されても表示中なら取り直す。
+    let lock = null, wanted = false, listener = () => {};
+
+    const status = () =>
+      !("wakeLock" in navigator) ? "unsupported" : lock && lock !== "pending" ? "on" : wanted ? "waiting" : "off";
+    const notify = () => listener(status());
+
+    /** 状態変化を受け取る: "on" | "off" | "waiting" | "unsupported" */
+    function onWakeLockChange(fn) { listener = fn; notify(); }
+
+    async function setWakeLock(on) {
+      wanted = on;
+      if (!on) {
+        const old = lock; lock = null;
+        if (old && old !== "pending") await old.release().catch(() => {});
+        return notify();
+      }
+      if (lock || status() === "unsupported" || document.visibilityState !== "visible") return notify();
+      lock = "pending";
+      try {
+        const l = await navigator.wakeLock.request("screen");
+        if (lock !== "pending") return l.release(); // 取得中に OFF にされた
+        lock = l;
+        l.addEventListener("release", () => {
+          if (lock === l) lock = null;
+          notify();
+          if (wanted && document.visibilityState === "visible") setTimeout(() => setWakeLock(true), 700);
+        });
+      } catch { lock = null; }
+      notify();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (wanted && document.visibilityState === "visible") setWakeLock(true);
+    });
+
+
+    // ===== 単語データ(JSON)の差し替え（3ページで同じコード） =====
+    /**
+     * 単語配列 list（最初は空）の中身を、読み込んだ JSON（オブジェクトの配列）で差し替える。
+     * 単語はHTMLに書かず、{key}.json（HTMLとは別フォルダでもよい）を「📂 JSON読込」で読み込む。
+     * 読み込んだデータは localStorage に残す（data: URL で開いたときなど保存できない環境では、その回だけ有効）。
+     * @param {{ key: string, list: object[], required: string[] }} o  required: 各単語に必須の文字列項目
+     */
+    function createWordData({ key, list, required }) {
+      const save = value => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} };
+      const use = data => { list.splice(0, list.length, ...data); };
+      const check = data => {
+        if (!Array.isArray(data) || !data.length) throw new Error("単語を1件以上含む配列にしてください");
+        data.forEach((w, i) => {
+          const missing = required.filter(k => typeof w?.[k] !== "string" || !w[k].trim());
+          if (missing.length) throw new Error(`${i + 1}件目に ${missing.join(", ")} がありません`);
+        });
+        return data;
+      };
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) use(check(JSON.parse(saved)));
+      } catch { save(null); }
+
+      return {
+        file: `${key}.json`,
+        size: () => list.length,
+        /** File を読み込んで差し替え、件数を返す。形式が違えば日本語メッセージの例外 */
+        async load(file) {
+          let data;
+          try { data = JSON.parse(await file.text()); } catch { throw new Error("JSON として読めません"); }
+          use(check(data));
+          save(JSON.stringify(data));
+          return data.length;
+        },
+        /** 今の単語を JSON ファイルで保存（自作するときの見本になる） */
+        download() {
+          const blob = new Blob([JSON.stringify(list, null, 1)], { type: "application/json" });
+          const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${key}.json` });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        },
+      };
+    }
+
+    /** 「JSON読込・書き出し」のボタンをつなぐ。onChange は差し替え後、notify は結果メッセージの表示 */
+    function bindWordFileUI(words, { input, loadBtn, exportBtn, onChange, notify }) {
+      loadBtn.addEventListener("click", () => input.click());
+      input.addEventListener("change", async () => {
+        const file = input.files[0];
+        input.value = "";
+        if (!file) return;
+        try { notify(`${await words.load(file)}件の単語を読み込みました`); onChange(); }
+        catch (e) { notify(`読み込めませんでした：${e.message}`); }
+      });
+      exportBtn.addEventListener("click", () => words.size() ? words.download() : notify("まだ単語を読み込んでいません"));
+    }
+
+    // ==========================================
+    // 1. 単語データ：HTMLには書かず verb_flashcards.json を「📂 JSON読込」で読み込む
+    // ==========================================
+
+    // 読み込む JSON は次の形のオブジェクトの配列（note は省略可）：
+    //   { "category": "一般", "en": "go home", "ja": "帰る", "note": "補足" }
+    const VOCAB_LIST = [];
+    const words = createWordData({ key: "verb_flashcards", list: VOCAB_LIST, required: ["category", "en", "ja"] });
+    // 学習記録のキー。単語を差し替えても混ざらないよう内容から作る
+    const cardId = item => `${item.category}|${item.en}|${item.ja}`;
+    const categories = () => ["すべて", ...new Set(VOCAB_LIST.map(item => item.category))];
+    // ==========================================
+    // 2. 状態
+    // ==========================================
+    const STORAGE_KEY = "verb_chunks_flashcard_progress_v1";
+    const $ = id => document.getElementById(id);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    const state = {
+      mode: "en-ja", // "en-ja" | "ja-en"
+      category: "すべて",
+      reviewOnly: false,
+      typingMode: false,
+      deck: [],
+      currentIndex: 0,
+      isAnswerShown: false,
+      progress: {} // { [id]: "mastered" | "review" }
+    };
+    const current = () => state.deck[state.currentIndex];
+
+    // ハンズフリー自動練習
+    const hf = {
+      isPlaying: false,
+      isPaused: false,
+      thinkSec: 3,
+      answerSec: 3,
+      voiceMode: "both", // "both" | "en-only" | "none"
+      speechRate: 1.0,
+      repeatEnAfterJa: true,
+      loop: true,
+      runToken: 0 // 非同期キャンセル用
+    };
+    const hfRunning = () => hf.isPlaying && !hf.isPaused;
+
+    // localStorage は data: URL で開くと使えない（例外になる）ので、失敗しても止まらないようにする
+    const store = {
+      get: key => { try { return localStorage.getItem(key); } catch { return null; } },
+      set: (key, value) => { try { localStorage.setItem(key, value); } catch {} }
+    };
+    function loadProgress() {
+      try { state.progress = JSON.parse(store.get(STORAGE_KEY)) || {}; } catch (e) { console.error(e); }
+    }
+    function saveProgress() {
+      store.set(STORAGE_KEY, JSON.stringify(state.progress));
+    }
+
+    // Fisher-Yates シャッフル
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ==========================================
+    // 3. デッキ構築
+    // ==========================================
+    function buildDeck() {
+      const wasPlaying = hf.isPlaying;
+      if (wasPlaying) stopHandsFree(false);
+      state.deck = shuffle(VOCAB_LIST.filter(item =>
+        (state.category === "すべて" || item.category === state.category) &&
+        (!state.reviewOnly || state.progress[cardId(item)] === "review")));
+      state.currentIndex = 0;
+      state.isAnswerShown = false;
+      renderCategoryTabs();
+      renderCard();
+      if (wasPlaying && state.deck.length) startHandsFree();
+    }
+
+    // ==========================================
+    // 4. 描画
+    // ==========================================
+    function renderCategoryTabs() {
+      $("category-tabs").innerHTML = categories().map(c => `<button data-cat="${c}" class="shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition ${
+        c === state.category ? "bg-indigo-600 text-white" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"}">${c}</button>`).join("");
+    }
+
+    function updateStats() {
+      const n = state.deck.length, count = s => VOCAB_LIST.filter(i => state.progress[cardId(i)] === s).length;
+      $("progress-index").textContent = n ? state.currentIndex + 1 : 0;
+      $("progress-total").textContent = n;
+      $("progress-bar").style.width = `${n ? (state.currentIndex + 1) / n * 100 : 0}%`;
+      $("mastered-count").textContent = count("mastered");
+      $("review-count-badge").textContent = count("review");
+      $("btn-review-only").classList.toggle("ring-2", state.reviewOnly);
+      $("btn-review-only").classList.toggle("ring-amber-400", state.reviewOnly);
+    }
+
+    const STATUS_BADGE = {
+      mastered: ["習得済", "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"],
+      review: ["苦手", "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"]
+    };
+
+    function renderCard() {
+      updateStats();
+      const card = current(), shown = state.isAnswerShown;
+      if (!card) {
+        $("card-prompt").textContent = !words.size() ? `「📂 JSON読込」で単語ファイル（${words.file}）を読み込んでください` : state.reviewOnly ? "苦手なカードはありません 🎉" : "カードがありません";
+        ["answer-section", "typing-area", "assessment-buttons"].forEach(id => $(id).classList.add("hidden"));
+        return;
+      }
+      const enJa = state.mode === "en-ja";
+      $("card-category").textContent = card.category;
+      const badge = STATUS_BADGE[state.progress[cardId(card)]];
+      $("card-status-badge").className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${badge ? badge[1] : "hidden"}`;
+      $("card-status-badge").textContent = badge ? badge[0] : "";
+      $("prompt-label").textContent = enJa ? "ENGLISH" : "日本語";
+      $("card-prompt").textContent = enJa ? card.en : card.ja;
+      $("answer-label").textContent = enJa ? "日本語訳" : "ENGLISH";
+      $("card-answer").textContent = enJa ? card.ja : card.en;
+      $("card-note").textContent = card.note || ""; // pay off / backfire などの補足
+      $("card-note").classList.toggle("hidden", !card.note);
+      $("answer-section").classList.toggle("hidden", !shown);
+      $("btn-show-answer").classList.toggle("hidden", shown);
+      $("assessment-buttons").classList.toggle("hidden", !shown);
+      $("tap-hint").textContent = shown ? "[1] 苦手 / [2] 覚えた！ で自己評価" : "カードをタップ または [Space] で答えを表示";
+
+      // タイピングモード（ハンズフリー再生中は非表示）
+      const typing = state.typingMode && !hf.isPlaying;
+      $("typing-area").classList.toggle("hidden", !typing);
+      if (typing && !shown) {
+        const input = $("typing-input");
+        input.value = "";
+        input.placeholder = enJa ? "日本語を入力してEnter..." : "英語を入力してEnter...";
+        $("typing-feedback").classList.add("hidden");
+        setTimeout(() => input.focus(), 50);
+      }
+      prefetch(formatEn(card.en), "en"); // 再生時の待ちをなくす
+      prefetch(formatJa(card.ja), "ja");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("opacity-0"), 2000);
+    }
+
+    // ==========================================
+    // 5. カード操作
+    // ==========================================
+    /** step 枚進む（-1 で戻る）。最後まで行ったら再シャッフルして先頭へ */
+    function moveCard(step, loop = true) {
+      if (!state.deck.length) return false;
+      let i = state.currentIndex + step;
+      if (i >= state.deck.length) {
+        if (!loop) return false;
+        state.deck = shuffle(state.deck);
+        i = 0;
+        showToast("1周完了！カードをシャッフルしました");
+      }
+      state.currentIndex = (i + state.deck.length) % state.deck.length;
+      state.isAnswerShown = false;
+      renderCard();
+      return true;
+    }
+
+    function markCurrentCard(status) {
+      const card = current();
+      if (!card) return;
+      state.progress[cardId(card)] = status;
+      saveProgress();
+      // 「苦手」は 3〜5 枚後にもう一度出して反復させる
+      if (status === "review" && !state.reviewOnly && state.deck.length > 2) {
+        state.deck.splice(state.currentIndex + Math.min(state.deck.length - state.currentIndex, 4), 0, card);
+      }
+      // 苦手のみモードで「覚えた！」はデッキから外す
+      if (status === "mastered" && state.reviewOnly) {
+        state.deck.splice(state.currentIndex, 1);
+        state.currentIndex = Math.min(state.currentIndex, Math.max(0, state.deck.length - 1));
+        state.isAnswerShown = false;
+        renderCard();
+        return showToast("苦手リストから卒業しました！");
+      }
+      moveCard(1);
+    }
+
+    function checkTypedAnswer() {
+      const card = current();
+      if (!card) return;
+      const input = $("typing-input").value.trim();
+      if (!input) return revealAnswer();
+      const target = state.mode === "ja-en" ? card.en : card.ja;
+      // 括弧内（my shirt など）や記号は省略可として比較
+      const normalize = s => s.toLowerCase().replace(/\(.*?\)/g, "").replace(/人|恋人|浮気相手|~|〜/g, "")
+        .replace(/[.,!?・]/g, " ").replace(/\s+/g, " ").trim();
+      const norm = normalize(input), full = target.toLowerCase().replace(/\s+/g, " ").trim(), clean = normalize(target);
+      const ok = norm === full || (state.mode === "ja-en"
+        ? clean && norm === clean
+        // 日本語は「・」区切りの意味のどれかに一致（2文字以上なら部分一致）で正解
+        : target.split(/[・、,]/).map(normalize).filter(Boolean).some(m => m === norm || (norm.length >= 2 && m.includes(norm))));
+      const fb = $("typing-feedback");
+      fb.textContent = ok ? "⭕ 正解！素晴らしいです！" : `❌ 入力: 「${input}」 → 正解を確認しましょう`;
+      fb.className = `mt-2 text-sm font-bold ${ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`;
+      revealAnswer();
+    }
+
+    function revealAnswer() {
+      if (!current() || state.isAnswerShown) return;
+      state.isAnswerShown = true;
+      renderCard();
+      // 手動で日本語→英語の答えを開いたら英語を読み上げる
+      if (!hf.isPlaying && state.mode === "ja-en") speakEn(current().en);
+    }
+
+    // ==========================================
+    // 6. 音声（上の「音声再生」：piper-plus + <audio>）
+    // ==========================================
+    // 「人」「~」などのプレースホルダーを自然な英語にして発音
+    const formatEn = text => text
+      .replace(/\(with 人\)/g, "with someone").replace(/\(on 恋人\) \(with 浮気相手\)/g, "on someone")
+      .replace(/人/g, "someone").replace(/~/g, "something").replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+    const formatJa = text => text.replace(/\(.*?\)/g, "").replace(/[~〜]/g, "").replace(/・/g, "、").trim();
+    const speakEn = text => speak(formatEn(text), "en", hf.speechRate);
+    const speakJa = text => speak(formatJa(text), "ja", 1.05);
+    const voiceNote = () => ({ ready: "", loading: "（代わりの声）", fallback: "（端末の声）" })[voiceState.state];
+
+    // ==========================================
+    // 7. ハンズフリー自動練習
+    // ==========================================
+    function updateHandsFreeUI() {
+      const running = hfRunning();
+      $("btn-hf-play").className = "col-span-2 py-3.5 px-4 rounded-xl active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 " +
+        (running ? "bg-amber-500 hover:bg-amber-600 shadow-amber-500/25" : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25");
+      $("icon-hf-play").classList.toggle("hidden", running);
+      $("icon-hf-pause").classList.toggle("hidden", !running);
+      $("text-hf-play").textContent = running ? "一時停止" : hf.isPlaying ? "再開する" : "自動練習をスタート";
+      $("btn-hf-stop").disabled = !hf.isPlaying;
+      const [label, cls] = running ? ["再生中", "bg-emerald-500 text-white"]
+        : hf.isPlaying ? ["一時停止中", "bg-amber-500 text-white"]
+        : ["停止中", "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"];
+      $("hf-status-pill").textContent = label;
+      $("hf-status-pill").className = "px-2 py-0.5 rounded-full text-[11px] font-bold " + cls;
+      $("header-hf-badge").classList.toggle("hidden", !running);
+      ["hf-timer-bar-wrapper", "hf-countdown-badge"].forEach(id => $(id).classList.toggle("hidden", !hf.isPlaying));
+    }
+
+    /** タイマーバーの色とフェーズ表示を切り替える */
+    function setPhase(color, text) {
+      $("hf-timer-bar").className = `h-full ${color} transition-all duration-150`;
+      $("hf-timer-bar").style.width = "100%";
+      $("hf-phase-text").textContent = text;
+    }
+
+    /** sec 秒カウントダウン。最後まで進んだら true、中断されたら false */
+    function countdown(sec, label, alive) {
+      const end = Date.now() + sec * 1000;
+      return new Promise(resolve => {
+        const id = setInterval(() => {
+          const left = Math.max(0, end - Date.now());
+          $("hf-timer-bar").style.width = `${left / sec / 10}%`;
+          $("hf-phase-text").textContent = `${label}: ${(left / 1000).toFixed(1)}s`;
+          if (!alive() || !left) { clearInterval(id); resolve(alive()); }
+        }, 80);
+      });
+    }
+
+    /** 読み上げを順に再生（間に 250ms）。中断されたら false */
+    async function playSteps(steps, alive) {
+      for (const [i, step] of steps.entries()) {
+        if (i) await sleep(250);
+        if (!alive()) return false;
+        await step();
+      }
+      return alive();
+    }
+
+    async function runHandsFreeCycle() {
+      const token = ++hf.runToken, alive = () => hfRunning() && hf.runToken === token;
+      while (alive()) {
+        const card = current();
+        if (!card) return stopHandsFree(true);
+        const en = () => speakEn(card.en), ja = () => speakJa(card.ja);
+        const v = hf.voiceMode, enJa = state.mode === "en-ja";
+        const promptSteps = v === "none" ? [] : enJa ? [en] : v === "both" ? [ja] : [];
+        const answerSteps = v === "none" ? [] : enJa
+          ? [...(v === "both" ? [ja] : []), ...(hf.repeatEnAfterJa ? [en] : [])]
+          : [en];
+
+        state.isAnswerShown = false;
+        renderCard();
+        setPhase("bg-indigo-500", `問題読み上げ中${voiceNote()}...`);
+        if (!await playSteps(promptSteps, alive)) return;
+
+        setPhase("bg-amber-500", "");
+        if (!await countdown(hf.thinkSec, "考える時間", alive)) return;
+
+        state.isAnswerShown = true;
+        renderCard();
+        setPhase("bg-emerald-500", `答え読み上げ中${voiceNote()}...`);
+        if (!await playSteps(answerSteps, alive)) return;
+        if (!await countdown(hf.answerSec, "答え確認", alive)) return;
+
+        if (!moveCard(1, hf.loop)) {
+          stopHandsFree(true);
+          return showToast("すべてのカードの自動練習が完了しました！");
+        }
+      }
+    }
+
+    /** 再生状態を切り替え、音声セッション・スリープ防止を合わせる */
+    function setHandsFree(isPlaying, isPaused = false) {
+      Object.assign(hf, { isPlaying, isPaused });
+      hf.runToken++;
+      const running = hfRunning();
+      if (!running) stop();
+      keepAlive(running); // 画面ロック中も音声を続ける
+      setWakeLock(running);
+      updateHandsFreeUI();
+    }
+
+    function startHandsFree() {
+      if (!state.deck.length) return showToast(words.size() ? "練習するカードがありません" : "先に単語のJSONを読み込んでください");
+      setHandsFree(true);
+      renderCard();
+      runHandsFreeCycle();
+    }
+    const pauseHandsFree = () => setHandsFree(true, true);
+    function stopHandsFree(resetCard = true) {
+      setHandsFree(false);
+      if (resetCard) renderCard();
+    }
+
+    function renderVocabModalList(query = "") {
+      const q = query.toLowerCase().trim();
+      const list = VOCAB_LIST.filter(item =>
+        (state.category === "すべて" || item.category === state.category) &&
+        (!q || item.en.toLowerCase().includes(q) || item.ja.toLowerCase().includes(q) || item.category.includes(q)));
+      $("modal-total-count").textContent = list.length;
+      const container = $("list-content");
+      container.innerHTML = list.length ? "" : `<div class="p-8 text-center text-sm text-slate-400">一致するフレーズが見つかりませんでした</div>`;
+      list.forEach(item => {
+        const badge = STATUS_BADGE[state.progress[cardId(item)]];
+        const row = document.createElement("div");
+        row.className = "p-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition";
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${item.category}</span>
+              ${badge ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge[1]}">${badge[0]}</span>` : ""}
+            </div>
+            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white break-words">${item.en}</div>
+            <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 break-words">${item.ja}</div>
+          </div>
+          <button class="speak-btn p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition shrink-0" title="発音を聞く">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.34-5.89a1.5 1.5 0 000-2.54L6.3 2.84z"></path></svg>
+          </button>`;
+        row.querySelector("button").addEventListener("click", () => speakEn(item.en));
+        container.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // 8. イベント
+    // ==========================================
+    const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
+    const ACTIVE_TAB = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400";
+    const INACTIVE_TAB = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
+
+    function setMode(mode) {
+      if (state.mode === mode) return;
+      state.mode = mode;
+      $("mode-en-ja").className = mode === "en-ja" ? ACTIVE_TAB : INACTIVE_TAB;
+      $("mode-ja-en").className = mode === "ja-en" ? ACTIVE_TAB : INACTIVE_TAB;
+      buildDeck();
+    }
+
+    /** 手動操作：ハンズフリー再生中なら一時停止してから fn を実行し、必要なら再開 */
+    function manual(fn, resume = false) {
+      const wasRunning = hfRunning();
+      if (wasRunning) pauseHandsFree();
+      fn();
+      if (wasRunning && resume) startHandsFree();
+    }
+
+    function initEventListeners() {
+      on("mode-en-ja", "click", () => setMode("en-ja"));
+      on("mode-ja-en", "click", () => setMode("ja-en"));
+      on("category-tabs", "click", e => {
+        const cat = e.target.closest("[data-cat]")?.dataset.cat;
+        if (cat && cat !== state.category) { state.category = cat; buildDeck(); }
+      });
+
+      // ハンズフリーパネル
+      const togglePanel = open => $("handsfree-panel").classList.toggle("hidden", !open);
+      on("btn-toggle-handsfree-panel", "click", () => togglePanel($("handsfree-panel").classList.contains("hidden")));
+      on("btn-close-handsfree", "click", () => togglePanel(false));
+      on("btn-hf-play", "click", () => hfRunning() ? pauseHandsFree() : startHandsFree());
+      on("btn-hf-stop", "click", () => { stopHandsFree(true); showToast("自動練習を停止しました"); });
+      const bindSetting = (id, key, read = e => Number(e.target.value)) => on(id, "change", e => { hf[key] = read(e); });
+      bindSetting("hf-think-sec", "thinkSec");
+      bindSetting("hf-answer-sec", "answerSec");
+      bindSetting("hf-speech-rate", "speechRate");
+      bindSetting("hf-voice-mode", "voiceMode", e => e.target.value);
+      bindSetting("hf-repeat-en", "repeatEnAfterJa", e => e.target.checked);
+      bindSetting("hf-loop", "loop", e => e.target.checked);
+      bindMediaKeys(document.title, { play: startHandsFree, pause: pauseHandsFree }); // ロック画面の再生/一時停止
+
+      // 単語データ（JSON）の差し替え
+      const showWordInfo = () => { $("word-info").textContent = `単語: ${words.size() ? words.size() + "語" : "未読込"}`; };
+      bindWordFileUI(words, {
+        input: $("word-file"), loadBtn: $("btn-word-load"), exportBtn: $("btn-word-export"),
+        onChange: () => { showWordInfo(); state.category = "すべて"; buildDeck(); },
+        notify: showToast
+      });
+      showWordInfo();
+
+      on("btn-review-only", "click", () => { state.reviewOnly = !state.reviewOnly; buildDeck(); });
+      on("btn-shuffle", "click", () => { buildDeck(); showToast("カードをシャッフルしました"); });
+      on("toggle-typing", "change", e => { state.typingMode = e.target.checked; renderCard(); });
+      on("btn-check-typing", "click", checkTypedAnswer);
+      on("typing-input", "keydown", e => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        state.isAnswerShown ? moveCard(1) : checkTypedAnswer();
+      });
+
+      on("card-body", "click", () => {
+        if (hfRunning()) { pauseHandsFree(); return showToast("手動操作のため自動練習を一時停止しました"); }
+        revealAnswer();
+      });
+      on("btn-show-answer", "click", () => manual(revealAnswer));
+      on("btn-mark-review", "click", () => { if (hf.isPlaying) stopHandsFree(false); markCurrentCard("review"); });
+      on("btn-mark-mastered", "click", () => { if (hf.isPlaying) stopHandsFree(false); markCurrentCard("mastered"); });
+      on("btn-prev", "click", () => manual(() => moveCard(-1), true));
+      on("btn-next", "click", () => manual(() => moveCard(1), true));
+      // 発音ボタン：音声モデルの状態と読み上げ中かどうかで文言を変える（連打したときは最後の再生に合わせる）
+      let speakBtnRun = 0, speaking = false;
+      const renderSpeakBtn = () => {
+        $("btn-speak").classList.toggle("animate-pulse", speaking);
+        $("btn-speak-label").textContent = speaking ? `再生中${voiceNote()}`
+          : { ready: "発音", loading: `音声DL中 ${voiceState.progress}%`, fallback: "発音（端末の声）" }[voiceState.state];
+        $("btn-speak").title = voiceState.state === "loading"
+          ? "音声モデルをダウンロード中。それまでは代わりの声で読み上げます (Sキー)" : "英語の発音を聞く (Sキー)";
+      };
+      document.addEventListener("voicestate", renderSpeakBtn);
+      renderSpeakBtn();
+      on("btn-speak", "click", async e => {
+        e.stopPropagation();
+        if (!current()) return;
+        const run = ++speakBtnRun;
+        speaking = true;
+        renderSpeakBtn();
+        await speakEn(current().en);
+        if (run === speakBtnRun) { speaking = false; renderSpeakBtn(); }
+      });
+
+      on("btn-theme", "click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        store.set("theme", isDark ? "dark" : "light");
+      });
+
+      // 一覧モーダル・リセット確認モーダル
+      const listModal = $("list-modal"), confirmModal = $("confirm-modal");
+      on("btn-open-list", "click", () => { $("list-search").value = ""; renderVocabModalList(); listModal.classList.remove("hidden"); });
+      on("btn-close-list", "click", () => listModal.classList.add("hidden"));
+      listModal.addEventListener("click", e => { if (e.target === listModal) listModal.classList.add("hidden"); });
+      on("list-search", "input", e => renderVocabModalList(e.target.value));
+      on("btn-reset-progress", "click", () => confirmModal.classList.remove("hidden"));
+      on("btn-confirm-cancel", "click", () => confirmModal.classList.add("hidden"));
+      on("btn-confirm-ok", "click", () => {
+        state.progress = {};
+        saveProgress();
+        confirmModal.classList.add("hidden");
+        buildDeck();
+        showToast("学習記録をリセットしました");
+      });
+
+      // キーボードショートカット（入力中・モーダル表示中は無効）
+      document.addEventListener("keydown", e => {
+        if (document.activeElement.tagName === "INPUT") return;
+        if (![listModal, confirmModal].every(m => m.classList.contains("hidden"))) {
+          if (e.key === "Escape") [listModal, confirmModal].forEach(m => m.classList.add("hidden"));
+          return;
+        }
+        const keys = {
+          " ": () => state.isAnswerShown ? moveCard(1) : revealAnswer(),
+          ArrowRight: () => moveCard(1),
+          ArrowLeft: () => moveCard(-1),
+          1: () => state.isAnswerShown && markCurrentCard("review"),
+          2: () => state.isAnswerShown && markCurrentCard("mastered"),
+          s: () => current() && speakEn(current().en)
+        };
+        const action = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+        if (!action) return;
+        e.preventDefault();
+        action();
+      });
+
+      // スワイプで前後移動
+      let touchStartX = 0;
+      const cardContainer = $("card-container");
+      cardContainer.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+      cardContainer.addEventListener("touchend", e => {
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 60) moveCard(diff < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+
+    // ==========================================
+    // 9. 起動
+    // ==========================================
+    const savedTheme = store.get("theme");
+    if (savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.classList.add("dark");
+    }
+    loadProgress();
+    initEventListeners();
+    buildDeck();
+  </script>
+</body>
+</html>

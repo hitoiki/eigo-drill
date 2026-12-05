@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f8fafc">
+<title>4つの時制 瞬間英作文ドリル</title>
+    <!--
+【AI・開発者向けメモ】
+
+【開く想定手順】
+標準「ショートカット」アプリで作成します（初回のみ）。
+「＋」で新規作成し、以下を順に追加：
+1.「ファイルを選択」
+2.「Base64でエンコード」（＞から改行を「なし」に）
+3.「テキスト」（下の文字の直後にBase64を挿入）
+ data:text/html;charset=utf-8;base64,
+ 完成形は次のようになればOK：
+ data:text/html;charset=utf-8;base64,「Base64エンコードされた結果」
+ （「」の部分は文字で打たず、変数（青い札）として差し込む。カンマとの間に空白や改行を入れない）
+4.「URLを開く」
+▶を押し、保存したHTMLを選べばSafariで動きます！（要ネット接続）
+
+【音声モデル】
+日本語と英語で別のモデルを使う。ページ末尾の「日本語」「英語」の選択欄で切り替え、選択はブラウザに保存（data: URL で開いたときはその回だけ）。
+・日本語：CSS10（既定・男性）/ つくよみちゃん / メラ / Miko（いずれも piper-plus 用の多言語モデル）。
+・英語：john（既定・男性）/ LJSpeech / joe・norman・bryce・mike・ryan（男性。rhasspy/piper-voices）/ 日本語と同じモデル。
+  英語専用モデル（john など）は日本語を話せない。英語モデルは日本語の後に読み込み、準備前・失敗時は英語も日本語モデルで読む。
+  ryan だけ非商用ライセンス（CC BY-NC-SA 4.0）。
+・「URL・リポジトリ名を指定…」：piper 形式の .onnx の URL か HuggingFace のリポジトリ名を入れる。
+  URL の場合、同じ場所に .onnx.json（または config.json）が必要。
+  1言語だけの通常の piper モデル（rhasspy/piper-voices 系）は、コード内の fetch の補い処理で読めるようにしている。
+・日本語モデルも使えないときは端末の声（Web Speech API）で読む。
+・話す速さ：ページ末尾で言語ごとに とてもゆっくり / ゆっくり / 標準 / 速め を選ぶ（合成時に伸ばすので声の高さは変わらない）。
+  ページ内の「英語速度」などの再生速度は、これに掛け算でかかる。
+・表記：つくよみちゃんは「Piper Plus:つくよみちゃん」が利用条件で必須。ほかもモデル名とライセンスをページ末尾に出している。
+
+【音声ファイル（端末に置いてダウンロードを省く）】
+開くと画面下に「📁 音声ファイルを選ぶ / 🌐 ネットから読む」が出る。選ぶまでは端末の声で読む。
+・端末（iPhone の「ファイル」アプリなど）のフォルダに下のファイルを置き、「📁 音声ファイルを選ぶ」でまとめて選ぶ。
+  ページが取りに行くファイルと同じ名前のものは、ダウンロードせず選んだファイルを使う（ファイル名は変えないこと）。
+  data: URL で開くと覚えておけないので、開くたびに選び直す。
+・「🌐 ネットから読む」を一度押すと、次からは自動でネットから読む（data: URL で開いたときを除く）。
+・既定（CSS10 + john）に要るファイル（合計 約200MB）：
+  css10-ja-6lang-fp16.onnx / config.json …… CSS10 本体と設定
+    https://huggingface.co/ayousanz/piper-plus-css10-ja-6lang/resolve/main/ （の下に各ファイル名）
+  en_US-john-medium.onnx / en_US-john-medium.onnx.json …… john 本体と設定
+    https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium/
+  piper_plus_wasm_bg.wasm …… 日本語の読み方辞書（約60MB）
+    https://unpkg.com/piper-plus@0.9.1/dist/rust-wasm/
+  ort-wasm-simd-threaded.jsep.wasm …… 推論エンジン
+    https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/
+  pinyin_single.json / pinyin_phrases.json …… 中国語用（モデルが読み込む）  https://unpkg.com/piper-plus@0.9.1/assets/
+・ほかのモデルを使うときは、そのモデルの .onnx と設定（.onnx.json か config.json）を一緒に選ぶ。
+  選んだ .onnx が候補のモデルのものなら、選択欄もそのモデルに切り替わる。
+・選んでいないファイル、プログラム部分、英語の発音辞書（cmudict）はネットから取る（数MB。端末のファイルでは置き換えられない）。
+
+【JSON】
+パーツB（動詞）はHTMLに書かず、jisei_verbs.json に分けてある。JSONは基本的にAIが作る想定。
+・JSONはHTMLと別のフォルダに置く運用を想定（同じフォルダとは限らない）。ページはファイル選択で読むだけで、場所は問わない。
+・初回は「📂 JSON読込」で jisei_verbs.json（またはAIが作ったJSON）を読み込む。読み込むまでは単語なしで、読込を促す表示になる。
+・単語を増やす・直すときは jisei_verbs.json を編集（AIに頼む）して読み込み直す。
+・頼まれたら、下の形式の正しいJSON（コメントなし、ダブルクォート）だけを出力する。
+・「⬇ 書き出し」で今の単語をJSONで保存（見本になる）。
+・読み込んだ単語はブラウザに保存される。ただし data: URL で開くと保存されず、開くたびに読み込みが要る。
+・形式：次のオブジェクトの配列。全項目が必須の文字列。欠けていると「何件目に何がない」と表示して読み込まない。
+ { "cat": "一般", "base": "go home", "past": "went home", "s": "goes home", "ing": "going home",
+   "jaBase": "帰る", "jaPast": "帰った", "jaIng": "帰っている", "jaNeg": "帰らない", "jaPastNeg": "帰らなかった" }
+・各項目の使われ方（組み立てた文が自然になるように作る）：
+ cat：分類名（タグに出るだけ）
+ base / past / s / ing：原形・過去形・三単現・ing形。目的語まで含めた「かたまり」で書く
+   I go home. / He goes home. / I went home. / I'm going home. / I'm going to go home.
+ jaBase：「私は（普段）帰る。」「帰るつもりだ。」に入る言い切りの形
+ jaPast：「私は帰った。」　jaIng：「今、帰っている。」
+ jaNeg：普段の否定「帰らない」　jaPastNeg：過去の否定「帰らなかった」
+
+以下に300文字以内でメモを付け加えて構いません
+【作業メモ】
+【作業メモ終わり】
+-->
+<style>
+/* 瞬間英作文ドリル共通スタイル。このstyle末尾の :root で --primary / --primary-dark / --soft / --soft-2 / --soft-border / --tag-b-bg / --tag-b-fg を指定する */
+:root{--accent:#f59e0b;--success:#10b981;--bg:#f8fafc;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.container{width:100%;max-width:540px}header{text-align:center;margin-bottom:14px}
+h1{font-size:1.18rem;margin:0 0 4px;color:var(--primary-dark)}.subtitle,.hint{font-size:.8rem;color:var(--muted)}.hint{font-size:.75rem}
+.controls-bar,.auto-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.level-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.level-btn{border:1px solid var(--border);background:#f1f5f9;color:var(--text);padding:8px 4px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer}
+.level-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.options-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;padding-top:6px;border-top:1px solid var(--border)}
+.toggle-label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+select{padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:#fff;font-size:.82rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px 18px;box-shadow:0 4px 12px rgba(0,0,0,.05);margin-bottom:14px}
+.card-head{display:flex;justify-content:space-between;align-items:center}.tense-label{font-size:.78rem;color:var(--muted)}
+.step-badge{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--primary-dark);margin-bottom:10px}
+.ja-box{min-height:76px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#f8fafc;border-radius:12px;padding:14px;margin-bottom:14px;border:1px dashed #cbd5e1}
+.ja-text{font-size:1.25rem;font-weight:700;line-height:1.5}.ja-hidden{color:var(--muted);font-size:.95rem}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.btn{border:none;border-radius:12px;padding:14px 12px;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.98)}.btn-ja{background:var(--soft-2);color:var(--primary-dark);border:1px solid var(--soft-border)}.btn-en{background:var(--primary);color:#fff}
+.btn-next{width:100%;background:#f1f5f9;color:var(--text);border:1px solid var(--border);padding:12px}.btn-replay{width:100%;padding:10px;font-size:.88rem}
+.answer-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);text-align:center}.answer-box.visible{display:block}
+.en-text{font-size:1.35rem;font-weight:800;color:#0f172a;margin-bottom:10px;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:10px}.tag{font-size:.72rem;padding:3px 8px;border-radius:6px;font-weight:600}
+.tag-c{background:#e0f2fe;color:#0369a1}.tag-a{background:#fce7f3;color:#be185d}.tag-b{background:var(--tag-b-bg);color:var(--tag-b-fg)}.tag-d{background:#fef3c7;color:#b45309}
+.auto-panel{display:flex;flex-direction:column;gap:10px}.auto-header{display:flex;justify-content:space-between;align-items:center;gap:8px}.auto-controls{display:flex;align-items:center;gap:6px}
+.auto-title{font-size:.88rem;font-weight:700}.btn-auto{background:var(--success);color:#fff;padding:10px 16px;border-radius:10px;border:none;font-weight:700;font-size:.9rem;cursor:pointer}.btn-auto.running{background:#ef4444}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);min-height:1.4em}
+.wake-badge{font-size:.72rem;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:var(--muted);white-space:nowrap}.wake-badge.active{background:#dcfce7;color:#15803d;font-weight:700}
+.word-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}.word-row span{margin-right:auto}
+.mini-btn{border:1px solid var(--border);background:#f1f5f9;color:var(--text);border-radius:6px;padding:4px 8px;font-size:.75rem;cursor:pointer}
+.counter{text-align:center;font-size:.78rem;color:var(--muted);margin-top:10px}
+/* 音声モデルのダウンロード中は読み上げボタンを琥珀色にし、案内を出す（その間は日本語モデルか端末の声で代用する） */
+.voice-chip{display:none;margin-bottom:10px;padding:6px 10px;border-radius:8px;font-size:.75rem;font-weight:700;line-height:1.4;background:#fef3c7;color:#b45309}
+html[data-voice=loading] .voice-chip,html[data-voice=fallback] .voice-chip{display:block}html[data-voice=fallback] .voice-chip{background:#f1f5f9;color:var(--muted)}
+html[data-voice=loading] .btn-ja{background:#fffbeb;border-color:#fcd34d;color:#b45309}html[data-voice=loading] .btn-en{background:#f59e0b}
+@media(max-width:390px){.auto-header{align-items:flex-start;flex-direction:column}.auto-controls{width:100%;justify-content:space-between}}
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--soft:#dbeafe;--soft-2:#eff6ff;--soft-border:#bfdbfe;--tag-b-bg:#dcfce7;--tag-b-fg:#15803d}</style>
+<script type="importmap">
+{"imports":{"piper-plus":"https://unpkg.com/piper-plus@0.9.1/src/index.js","@piper-plus/g2p":"https://cdn.jsdelivr.net/npm/@piper-plus/g2p@0.5.0/src/index.js","onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs"}}
+</script>
+</head>
+<body>
+<div class="container"></div>
+<script type="module">
+
+// ===== 音声再生 =====
+// - piper-plus でブラウザ内合成した WAV を 1 つの <audio> で再生（参考/voiceDemo.html）
+// - 発話の合間は無音ループを流して iOS のバックグラウンド・画面ロック中も止まらないようにする（参考/loopDemo.html）
+// - 日本語と英語で別のモデルを使う。英語モデルの準備前・失敗時は日本語モデル（多言語対応）で英語も読み、
+//   日本語モデルも使えなければ speechSynthesis（端末の声）で代用する
+
+// 音声モデル。言語ごとに、下の候補か、piper 形式 .onnx の URL / HuggingFace のリポジトリ名を選べる。
+// 選んだモデルは localStorage に保存（data: URL で開いたときは保存されず、その回だけ有効）。
+// モデルなどの大きいファイルは、端末に置いたファイルを「📁 音声ファイルを選ぶ」で渡せばダウンロードしない（下の fetch を参照）。
+// credit はページ末尾に出す表記（つくよみちゃんは利用条件で必須。ほかはモデル名とライセンス）
+const HF = "https://huggingface.co/";
+const rhasspy = (name, license) => ({ name: `${name}（男性）`, credit: `英語: ${name} (rhasspy/piper-voices, ${license})`,
+  url: `${HF}rhasspy/piper-voices/resolve/main/en/en_US/${name}/medium/en_US-${name}-medium.onnx` });
+const VOICES = {
+  ja: { label: "日本語", def: "css10", presets: {
+    tsukuyomi: { name: "つくよみちゃん（女性）", credit: "Piper Plus:つくよみちゃん",
+      url: `${HF}ayousanz/piper-plus-tsukuyomi-chan/resolve/main/tsukuyomi-chan-6lang-fp16.onnx` },
+    css10: { name: "CSS10（男性）", credit: "Piper Plus:CSS10",
+      url: `${HF}ayousanz/piper-plus-css10-ja-6lang/resolve/main/css10-ja-6lang-fp16.onnx` },
+    mera: { name: "メラ（女性）", credit: "メラ (kizuna-intelligence, Apache-2.0)",
+      url: `${HF}kizuna-intelligence/piper-plus-mera-multilingual/resolve/main/mera-multilingual.onnx` },
+    miko: { name: "Miko（女性）", credit: "Miko (AITuber OnAir, MIT)",
+      url: `${HF}shinshin86/aituber-onair-miko-voice-piper-plus/resolve/main/sample-voice-v2.onnx` } } },
+  en: { label: "英語", def: "john", presets: {
+    ljspeech: { name: "LJSpeech（女性）", credit: "英語: LJSpeech (piper-plus/piper-ljspeech, CC BY-SA 4.0)",
+      url: `${HF}piper-plus/piper-ljspeech/resolve/main/my_ljspeech_piper_voice.onnx` },
+    joe: rhasspy("joe", "CC0"), john: rhasspy("john", "public domain"), norman: rhasspy("norman", "public domain"),
+    bryce: rhasspy("bryce", "public domain"), mike: rhasspy("mike", "CC0"), ryan: rhasspy("ryan", "CC BY-NC-SA 4.0"),
+    same: { name: "日本語と同じモデル", credit: "" } } },
+};
+for (const [lang, v] of Object.entries(VOICES)) {
+  v.key = `voice_model_${lang}`;
+  try { v.model = localStorage.getItem(v.key) || v.def; } catch { v.model = v.def; }
+  Object.assign(v, { engine: null, state: "loading", progress: 0, loadId: 0, speed: 1 });
+  try { v.speed = +localStorage.getItem(`voice_speed_${lang}`) || 1; } catch {}
+}
+const voiceOf = lang => {
+  const v = VOICES[lang], short = v.model.split("/").pop();
+  return v.presets[v.model] ?? { name: short, credit: `${v.label}: ${short}` };
+};
+const modelUrl = lang => { const v = VOICES[lang]; return v.presets[v.model]?.url ?? v.model; };
+const credit = () => Object.keys(VOICES).map(l => voiceOf(l).credit).filter(Boolean).join(" / ");
+/** 言語 lang の合成に使うエンジン。英語モデルがなければ日本語モデルで代用 */
+const engineFor = lang => (lang === "en" && VOICES.en.engine) || VOICES.ja.engine;
+
+const audio = new Audio();
+audio.setAttribute("playsinline", "");
+const SILENCE = URL.createObjectURL(silentWav());
+const cache = new Map(); // `${lang}${text}` -> Promise<objectURL|null>
+let queue = Promise.resolve(), finish = null, keepAliveOn = false, early = [];
+
+// 利用条件のクレジット・読み込み状況・言語ごとのモデル選択をページ末尾に表示
+const badge = document.createElement("div");
+badge.style.cssText = "font-size:11px;opacity:.7;text-align:center;margin:12px 0;line-height:2";
+const badgeText = document.createElement("div");
+const SPEEDS = [[0.7, "とてもゆっくり"], [0.85, "ゆっくり"], [1, "標準"], [1.15, "速め"]];
+const filePick = Object.assign(document.createElement("input"), { type: "file", multiple: true, hidden: true });
+filePick.addEventListener("change", () => { useLocalFiles([...filePick.files]); filePick.value = ""; });
+const button = (text, css, onclick) => Object.assign(document.createElement("button"), { textContent: text, onclick, style: css });
+badge.append(badgeText, filePick, button("📁 音声ファイルを選ぶ", "font-size:11px", () => filePick.click()), " ");
+// 音声ファイルを選ぶまで画面下に出す案内（選ぶ／ネットから読む／閉じる）
+const bar = document.createElement("div");
+bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;display:flex;flex-wrap:wrap;gap:6px 8px;" +
+  "align-items:center;justify-content:center;padding:10px;border-radius:12px;background:#1e293b;color:#fff;font-size:13px;box-shadow:0 4px 16px #0005";
+const barBtn = "font-size:13px;padding:6px 10px;border-radius:8px;border:0;font-weight:bold";
+bar.append("🔊 端末に置いた音声ファイルを選ぶと、ダウンロードなしで声が使えます（それまでは端末の声）",
+  button("📁 音声ファイルを選ぶ", barBtn + ";background:#f59e0b;color:#fff", () => filePick.click()),
+  button("🌐 ネットから読む", barBtn, () => { try { localStorage.setItem("voice_source", "net"); } catch {} startVoices(); }),
+  button("×", barBtn + ";background:transparent;color:#fff", () => bar.remove()));
+for (const [lang, v] of Object.entries(VOICES)) {
+  const label = document.createElement("label");
+  label.append(`${v.label}: `, v.select = document.createElement("select"), " ");
+  v.select.style.fontSize = "11px";
+  v.select.addEventListener("change", () => chooseModel(lang));
+  // 話す速さ。合成時に音素の長さを変える（再生速度と違い、声の高さが変わらない）
+  const speed = document.createElement("select");
+  speed.style.fontSize = "11px";
+  speed.setAttribute("aria-label", `${v.label}の話す速さ`);
+  speed.append(...SPEEDS.map(([value, name]) => new Option(name, value)));
+  speed.value = v.speed;
+  if (speed.value === "") { v.speed = 1; speed.value = "1"; }
+  speed.addEventListener("change", () => {
+    v.speed = +speed.value;
+    try { localStorage.setItem(`voice_speed_${lang}`, speed.value); } catch {}
+    clearCache(lang); // 速さ違いの合成結果を捨てる
+  });
+  label.append(speed, " ");
+  badge.append(label);
+}
+document.body.append(badge); // module スクリプトは HTML 解析後に実行されるので body はある
+
+// 音声モデルの状態。<html data-voice="loading|ready|fallback"> と "voicestate" イベントでページに知らせる。
+// loading（どれかのモデルをダウンロード中）の間は代わりの声、fallback（日本語モデルが使えない）は端末の声で読む。
+const voiceState = { state: "loading", progress: 0 };
+function setVoiceState(state, progress = voiceState.progress) {
+  Object.assign(voiceState, { state, progress });
+  document.documentElement.dataset.voice = state;
+  document.dispatchEvent(new CustomEvent("voicestate", { detail: voiceState }));
+}
+
+/** 各言語の状態から、ページ全体の状態とページ末尾の表示を作る */
+function updateVoiceState() {
+  const used = Object.values(VOICES).filter(v => v.model !== "same");
+  const loading = used.find(v => v.state === "loading");
+  const noVoice = VOICES.ja.state === "fallback" || VOICES.ja.state === "waiting";
+  voiceState.waiting = VOICES.ja.state === "waiting"; // 音声ファイル未選択
+  setVoiceState(loading ? "loading" : noVoice ? "fallback" : "ready", loading?.progress ?? 100);
+  badgeText.textContent = [
+    ...used.map(v => v.state === "loading" ? `${v.label}モデル準備中… ${v.progress}%`
+      : v.state === "waiting" ? `${v.label}: 音声ファイル未選択（端末の声で読み上げ）`
+      : v.state === "fallback" ? `${v.label}モデルを読み込めません（代わりの声で読み上げ）` : ""),
+    localFiles.size ? `端末のファイル ${localFiles.size}個を使用` : "",
+    `音声: ${credit()}`,
+  ].filter(Boolean).join(" / ");
+  if (navigator.mediaSession?.metadata) navigator.mediaSession.metadata.artist = credit();
+}
+
+// 音声エンジンは import() で読み込む。import 文だと、読み込めない環境（アプリ内プレビューなど）で
+// スクリプト全体が止まって画面が真っ白になるため。読めなければ端末の読み上げで代用する
+let libs = null;
+const loadLibs = () => libs ??= Promise.all([import("piper-plus"), import("onnxruntime-web")]).then(([{ PiperPlus }, ort]) => {
+  ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+  return { PiperPlus, ort };
+});
+
+// 1言語だけのモデル（LJSpeech など通常の piper 形式）は config に language_id_map がなく、
+// piper-plus 0.9.1 は全言語（日本語の OpenJTalk も）を準備しようとして失敗する。
+// そこで config を読むときに language_id_map を補って準備する言語を絞り、読み込み後に外す（残すと lid 入力を渡して失敗する）
+//
+// また、「📁 音声ファイルを選ぶ」で選んだファイルと同じ名前のファイルを取りに行くときは、ダウンロードせずそれを返す
+// （モデル .onnx・設定 .onnx.json / config.json・日本語辞書入りの piper_plus_wasm_bg.wasm・ort-wasm-*.wasm）。
+// config.json は名前がかぶるので、同じ場所の .onnx も選ばれているときだけ使う。
+const localFiles = new Map(); // ファイル名 -> File
+const fileName = url => decodeURIComponent(String(url).split(/[?#]/)[0].split("/").pop());
+const dirOf = url => String(url).split(/[?#]/)[0].replace(/[^/]*$/, "");
+function localFile(url) {
+  const name = fileName(url);
+  if (localFiles.has(name) && name !== "config.json") return localFiles.get(name);
+  if (name !== "config.json" && !name.endsWith(".onnx.json")) return undefined;
+  // 同じ場所の .onnx が選ばれていれば、その設定として config.json を使う（.onnx.json がないモデル用。オフラインでも探しに行かない）
+  const paired = Object.keys(VOICES).map(modelUrl).some(m => dirOf(m) === dirOf(url) && localFiles.has(fileName(m)));
+  return paired ? localFiles.get("config.json") : undefined;
+}
+const fetch0 = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  const url = String(input?.url ?? input), file = localFile(url);
+  const res = file
+    ? new Response(file, { headers: { "content-type": url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream", "content-length": String(file.size) } })
+    : await fetch0(input, init);
+  if (!res.ok || !/(\.onnx\.json|config\.json)(\?|$)/.test(url)) return res;
+  try {
+    const c = await res.clone().json();
+    if (!c.phoneme_id_map || c.language_id_map || !c.language?.code) return res;
+    Object.assign(c, { language_id_map: { [c.language.code.split(/[-_]/)[0]]: 0 }, singleLanguage: true });
+    return new Response(JSON.stringify(c), { headers: { "content-type": "application/json" } });
+  } catch { return res; }
+};
+
+/** 言語 lang のモデルを読み込んでエンジンを差し替える */
+function loadModel(lang) {
+  const v = VOICES[lang], id = ++v.loadId, old = v.engine;
+  const set = (state, progress = v.progress) => { if (id === v.loadId) { Object.assign(v, { state, progress }); updateVoiceState(); } };
+  v.engine = null;
+  if (old) queue.then(() => old.dispose?.()).catch(() => {});
+  clearCache(lang === "ja" ? "" : lang); // 英語は日本語モデルで代用することがあるので、日本語の変更では全部消す
+  renderSelect(lang);
+  if (v.model === "same") return Promise.resolve(set("ready", 100));
+  set("loading", 0);
+  return loadLibs().then(({ PiperPlus, ort }) => PiperPlus.initialize({
+    model: modelUrl(lang), ort, showModelNotice: false,
+    onProgress: ({ progress }) => set("loading", Math.round((progress ?? 0) * 100)),
+  })).then(e => {
+    if (id !== v.loadId) return e.dispose?.(); // 読み込み中に別のモデルが選ばれた
+    if (e._config?.singleLanguage) delete e._config.language_id_map; // 上の fetch の補いを外す（piper-plus 0.9.1 の内部）
+    v.engine = e;
+    clearCache(lang === "ja" ? "" : lang);
+    set("ready", 100);
+    early.splice(0).slice(-2).forEach(([t, l]) => synth(t, l)); // 準備前に頼まれた先読み（初回推論のウォームアップも兼ねる）
+  }).catch(err => { if (id === v.loadId) { console.error(err); set("fallback"); } });
+}
+
+function renderSelect(lang) {
+  const v = VOICES[lang];
+  const opts = { ...Object.fromEntries(Object.entries(v.presets).map(([k, p]) => [k, p.name])),
+    [v.model]: voiceOf(lang).name, "": "URL・リポジトリ名を指定…" };
+  v.select.replaceChildren(...Object.entries(opts).map(([value, label]) => new Option(label, value)));
+  v.select.value = v.model;
+}
+
+function chooseModel(lang) {
+  const v = VOICES[lang];
+  const next = v.select.value || prompt(
+    `${v.label}の音声モデル：piper 形式の ONNX モデルの URL、または HuggingFace のリポジトリ名\n` +
+    "（例: https://example.com/voice.onnx / ayousanz/piper-plus-css10-ja-6lang）\n" +
+    "※ URL の場合、同じ場所に .onnx.json（または config.json）が必要", "")?.trim();
+  if (!next || next === v.model) return renderSelect(lang);
+  v.model = next;
+  try { localStorage.setItem(v.key, next); } catch {}
+  loadModel(lang);
+}
+
+/** モデルを読み込み始める。日本語を先に、終わってから英語（同時だと最初の問題の声が遅れる） */
+function startVoices() {
+  bar.remove();
+  return loadModel("ja").finally(() => loadModel("en"));
+}
+
+/** 選ばれた端末のファイルを使う。候補のモデルのファイルが入っていれば、そのモデルに切り替える */
+function useLocalFiles(files) {
+  files.forEach(f => localFiles.set(f.name, f));
+  for (const [lang, v] of Object.entries(VOICES)) {
+    if (localFiles.has(fileName(modelUrl(lang)))) continue;
+    const hit = Object.keys(v.presets).find(k => v.presets[k].url && localFiles.has(fileName(v.presets[k].url)));
+    if (hit) { v.model = hit; try { localStorage.setItem(v.key, hit); } catch {} }
+  }
+  startVoices();
+}
+
+// 起動時：「ネットから読む」を選んだことがあればすぐ読み込む。なければ音声ファイルを選ぶまで端末の声で待つ
+Object.keys(VOICES).forEach(renderSelect);
+let voiceSource = null;
+try { voiceSource = localStorage.getItem("voice_source"); } catch {}
+if (voiceSource === "net") startVoices();
+else {
+  Object.values(VOICES).forEach(v => { v.state = "waiting"; });
+  updateVoiceState();
+  document.body.append(bar);
+}
+
+if ("audioSession" in navigator) navigator.audioSession.type = "playback"; // マナーモードでも鳴らす (iOS 16.4+)
+// iOS はユーザー操作中に一度 play() した <audio> でないと後から鳴らせないので、最初のタップで解錠
+document.addEventListener("pointerdown", () => {
+  if (!audio.src) audio.src = SILENCE;
+  audio.play().then(() => { if (!finish && !keepAliveOn) audio.pause(); }).catch(() => {});
+}, { once: true, capture: true });
+
+/** lang で始まるキャッシュを消す（"" なら全部） */
+function clearCache(lang) {
+  for (const [k, p] of cache) if (k.startsWith(lang)) { cache.delete(k); p.then(u => u && URL.revokeObjectURL(u)); }
+}
+
+/** 合成して objectURL を返す（キャッシュ・直列実行）。使えるモデルがなければ null */
+function synth(text, lang) {
+  const engine = engineFor(lang);
+  if (!engine) return Promise.resolve(null);
+  const key = lang + text;
+  if (!cache.has(key)) {
+    if (cache.size >= 60) { const [k, p] = cache.entries().next().value; cache.delete(k); p.then(u => u && URL.revokeObjectURL(u)); }
+    const job = queue.then(() => engine.synthesize(text, { language: lang, lengthScale: 1 / VOICES[lang].speed })).then(r => URL.createObjectURL(r.toBlob()));
+    queue = job.catch(() => {});
+    cache.set(key, job.catch(err => (console.error(err), null)));
+  }
+  return cache.get(key);
+}
+
+function fallbackSpeak(text, lang, rate) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis) return setTimeout(resolve, 1000);
+    const u = new SpeechSynthesisUtterance(text);
+    Object.assign(u, { lang: lang === "ja" ? "ja-JP" : "en-US", rate: rate * VOICES[lang].speed, onend: resolve, onerror: resolve });
+    speechSynthesis.speak(u);
+  });
+}
+
+/** 発話していない間の状態：keepAlive 中は無音ループ、そうでなければ停止 */
+function idle() {
+  if (!keepAliveOn) return audio.pause();
+  Object.assign(audio, { loop: true, src: SILENCE });
+  audio.play().catch(() => {});
+}
+
+/** 先読み（問題表示時に呼ぶと、再生時の待ち時間がなくなる） */
+const prefetch = (text, lang) => { engineFor(lang) ? synth(text, lang) : early.push([text, lang]); };
+
+/** text を読み上げ、終了（または stop()）で resolve する。lang は "ja" | "en" */
+function speak(text, lang, rate = 1) {
+  stop();
+  return new Promise(resolve => {
+    const end = () => {
+      if (finish !== end) return;
+      finish = audio.onended = audio.onerror = null;
+      idle();
+      resolve();
+    };
+    finish = end;
+    synth(text, lang).then(url => {
+      if (finish !== end) return;
+      if (!url) return fallbackSpeak(text, lang, rate).then(end);
+      Object.assign(audio, { loop: false, src: url, defaultPlaybackRate: rate, playbackRate: rate, onended: end, onerror: end });
+      audio.play().catch(end);
+    });
+  });
+}
+
+/** 再生中の発話を止める（待っている speak() は resolve される） */
+function stop() {
+  finish?.();
+  window.speechSynthesis?.cancel();
+}
+
+/** ハンズフリー中は true にして、発話の合間も音声セッションを保つ */
+function keepAlive(on) {
+  keepAliveOn = on;
+  if (!finish) idle();
+}
+
+/** ロック画面・イヤホンの再生/一時停止ボタンをページの操作に割り当てる */
+function bindMediaKeys(title, { play, pause }) {
+  if (!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title, artist: credit() });
+  navigator.mediaSession.setActionHandler("play", play);
+  navigator.mediaSession.setActionHandler("pause", pause);
+}
+
+function silentWav(sec = 2, rate = 8000) {
+  const n = sec * rate, v = new DataView(new ArrayBuffer(44 + n * 2));
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt ");
+  [[16, 16, 4], [20, 1, 2], [22, 1, 2], [24, rate, 4], [28, rate * 2, 4], [32, 2, 2], [34, 16, 2]]
+    .forEach(([o, val, size]) => size === 4 ? v.setUint32(o, val, true) : v.setUint16(o, val, true));
+  str(36, "data"); v.setUint32(40, n * 2, true);
+  return new Blob([v], { type: "audio/wav" });
+}
+
+// ===== スリープ防止 =====
+// 画面スリープ防止（3ページで同じコード）。ON の間は、OS に解除されても表示中なら取り直す。
+let lock = null, wanted = false, listener = () => {};
+
+const status = () =>
+  !("wakeLock" in navigator) ? "unsupported" : lock && lock !== "pending" ? "on" : wanted ? "waiting" : "off";
+const notify = () => listener(status());
+
+/** 状態変化を受け取る: "on" | "off" | "waiting" | "unsupported" */
+function onWakeLockChange(fn) { listener = fn; notify(); }
+
+async function setWakeLock(on) {
+  wanted = on;
+  if (!on) {
+    const old = lock; lock = null;
+    if (old && old !== "pending") await old.release().catch(() => {});
+    return notify();
+  }
+  if (lock || status() === "unsupported" || document.visibilityState !== "visible") return notify();
+  lock = "pending";
+  try {
+    const l = await navigator.wakeLock.request("screen");
+    if (lock !== "pending") return l.release(); // 取得中に OFF にされた
+    lock = l;
+    l.addEventListener("release", () => {
+      if (lock === l) lock = null;
+      notify();
+      if (wanted && document.visibilityState === "visible") setTimeout(() => setWakeLock(true), 700);
+    });
+  } catch { lock = null; }
+  notify();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (wanted && document.visibilityState === "visible") setWakeLock(true);
+});
+
+// ===== 単語データ(JSON)の差し替え（3ページで同じコード） =====
+/**
+ * 単語配列 list（最初は空）の中身を、読み込んだ JSON（オブジェクトの配列）で差し替える。
+ * 単語はHTMLに書かず、{key}.json（HTMLとは別フォルダでもよい）を「📂 JSON読込」で読み込む。
+ * 読み込んだデータは localStorage に残す（data: URL で開いたときなど保存できない環境では、その回だけ有効）。
+ * @param {{ key: string, list: object[], required: string[] }} o  required: 各単語に必須の文字列項目
+ */
+function createWordData({ key, list, required }) {
+  const save = value => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} };
+  const use = data => { list.splice(0, list.length, ...data); };
+  const check = data => {
+    if (!Array.isArray(data) || !data.length) throw new Error("単語を1件以上含む配列にしてください");
+    data.forEach((w, i) => {
+      const missing = required.filter(k => typeof w?.[k] !== "string" || !w[k].trim());
+      if (missing.length) throw new Error(`${i + 1}件目に ${missing.join(", ")} がありません`);
+    });
+    return data;
+  };
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) use(check(JSON.parse(saved)));
+  } catch { save(null); }
+
+  return {
+    file: `${key}.json`,
+    size: () => list.length,
+    /** File を読み込んで差し替え、件数を返す。形式が違えば日本語メッセージの例外 */
+    async load(file) {
+      let data;
+      try { data = JSON.parse(await file.text()); } catch { throw new Error("JSON として読めません"); }
+      use(check(data));
+      save(JSON.stringify(data));
+      return data.length;
+    },
+    /** 今の単語を JSON ファイルで保存（自作するときの見本になる） */
+    download() {
+      const blob = new Blob([JSON.stringify(list, null, 1)], { type: "application/json" });
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${key}.json` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+  };
+}
+
+/** 「JSON読込・書き出し」のボタンをつなぐ。onChange は差し替え後、notify は結果メッセージの表示 */
+function bindWordFileUI(words, { input, loadBtn, exportBtn, onChange, notify }) {
+  loadBtn.addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    try { notify(`${await words.load(file)}件の単語を読み込みました`); onChange(); }
+    catch (e) { notify(`読み込めませんでした：${e.message}`); }
+  });
+  exportBtn.addEventListener("click", () => words.size() ? words.download() : notify("まだ単語を読み込んでいません"));
+}
+
+// ===== ドリル共通部 =====
+// 4つの時制 瞬間英作文ドリル 共通部
+// ページ側は generateAB（パーツA×パーツB）だけを用意して startDrill() を呼ぶ。
+
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const tag = (cls, text) => ({ cls, text });
+const FORM_NAME = { pos: "肯定", neg: "否定", q: "疑問" };
+/** 配列の行データを {key: value} のオブジェクトに変換 */
+const rows = (keys, list) => list.map(r => Object.fromEntries(keys.map((k, i) => [k, r[i]])));
+
+const SUBJECTS = rows(["en", "ja", "be", "beNeg", "beQ", "was", "wasNeg", "wasQ", "is3rd"], [
+ ["I", "私は", "I'm", "I'm not", "Am I", "I was", "I wasn't", "Was I", false],
+ ["you", "あなたは", "You're", "You're not", "Are you", "You were", "You weren't", "Were you", false],
+ ["he", "彼は", "He's", "He's not", "Is he", "He was", "He wasn't", "Was he", true],
+ ["she", "彼女は", "She's", "She's not", "Is she", "She was", "She wasn't", "Was she", true],
+ ["we", "私たちは", "We're", "We're not", "Are we", "We were", "We weren't", "Were we", false],
+ ["they", "彼らは", "They're", "They're not", "Are they", "They were", "They weren't", "Were they", false],
+]);
+
+const PARTS_D = rows(["type", "en", "ja"], [
+ ["形容詞","hungry","お腹が空いている"], ["形容詞","tired","疲れている"], ["形容詞","drunk","酔っ払っている"],
+ ["形容詞","angry","怒っている"], ["形容詞","ready","準備ができている"], ["形容詞","empty-handed","手ぶらである"],
+ ["形容詞","sad","悲しい"], ["形容詞","sick","体調が悪い"], ["形容詞","not drunk","酔っていない"],
+ ["形容詞","not ready","まだ準備ができていない"], ["with名詞","with a problem","問題を抱えている"],
+ ["with名詞","with a headache","頭痛がする"], ["with名詞","with a cold","風邪をひいている"],
+ ["with名詞","with a hangover","二日酔いである"], ["with名詞","with no money","お金がない"],
+ ["with名詞","with no plan","予定がない"], ["動詞ing","crying","泣いている"],
+ ["動詞ing","smelling like alcohol","お酒の匂いがする"], ["動詞ing","wearing contacts","コンタクトをつけている"],
+ ["動詞ing","thinking about that","そのことを考えている"], ["動詞ing","not wearing makeup","すっぴんである（化粧をしていない）"],
+]);
+
+const PARTS_C = rows(["en", "jaPrefix", "jaSuffix", "type"], [
+ ["I'm glad","〜でよかった：","なんてよかった","statement"], ["It's too bad","残念だけど、","のは残念だ","statement"],
+ ["I can't believe","信じられないけど、","だなんて信じられない","statement"], ["It's no wonder","〜もムリもない：","のもムリもない","statement"],
+ ["I'm surprised","意外だけど、","とは意外だ","statement"], ["I'm angry","怒ってるんだけど、","ことで怒っている","statement"],
+ ["It's not like","というわけじゃない：","というわけじゃない","statement"], ["It looks like","〜のようだね：","みたいだね","statement"],
+ ["I have a feeling","そんな気がする：","気がする","statement"], ["I'm worried","心配なんだけど、","んじゃないかと心配だ","statement"],
+ ["I hope","〜だといいな：","だといいな","hope"], ["I bet","きっと","だろう","statement"], ["What if","もし","たらどうする？","whatif"],
+]);
+
+function generateAD(forceStatement = false) {
+  const s = rand(SUBJECTS), d = rand(PARTS_D), pos = forceStatement || Math.random() < 0.5;
+  return {
+    pattern: "パーツA(be) × パーツD", tenseName: "be動詞の置き換え",
+    en: pos ? `${s.be} ${d.en}.` : `${s.beQ} ${d.en}?`,
+    ja: `${s.ja}${d.ja}${pos ? "。" : "の？"}`,
+    tags: [tag("tag-a", `A: ${pos ? s.be : s.beQ + "?"}`), tag("tag-d", `D[${d.type}]: ${d.en}`)],
+  };
+}
+
+function generateCABD(generateAB, abRatio) {
+  const c = rand(PARTS_C), presentOnly = c.type !== "statement";
+  const base = presentOnly || Math.random() < abRatio ? generateAB(true, presentOnly) : generateAD(true);
+  const core = base.en.replace(/\.$/, "");
+  const coreEn = /^I\b/.test(core) ? core : core[0].toLowerCase() + core.slice(1);
+  const coreJa = base.ja.replace(/。$/, "").replace(/（普段）|昔・以前は/g, "");
+  return {
+    pattern: "パーツC ＋ " + base.pattern, tenseName: "応用（前に付け足す）",
+    en: `${c.en} ${coreEn}${c.type === "whatif" ? "?" : "."}`,
+    ja: `${c.jaPrefix}「${coreJa}」${c.jaSuffix}。`,
+    tags: [tag("tag-c", `C: ${c.en}`), ...base.tags],
+  };
+}
+
+const TEMPLATE = title => `
+<header><h1>🗣️ ${title}</h1><div class="subtitle">日本語を聴く → 英語で話す → 英語音声で答え合わせ</div></header>
+<div class="controls-bar">
+ <div class="level-tabs"><button class="level-btn active" data-mode="mix">全ミックス</button><button class="level-btn" data-mode="ab">Lv1: A×B</button><button class="level-btn" data-mode="ad">Lv2: A×D</button><button class="level-btn" data-mode="cabd">Lv3: C追加</button></div>
+ <div class="options-row">
+  <label class="toggle-label"><input type="checkbox" id="hideJaCheck"><span>耳だけ練習（日本語文字を隠す）</span></label>
+  <div><label for="speedSelect">英語速度:</label><select id="speedSelect"><option value="0.8">ゆっくり</option><option value="1.0" selected>標準</option><option value="1.15">速め</option></select></div>
+ </div>
+ <div class="word-row"><span id="wordInfo"></span><button class="mini-btn" id="wordLoad">📂 JSON読込</button><button class="mini-btn" id="wordExport">⬇ 書き出し</button><input type="file" id="wordFile" accept=".json,application/json" hidden></div>
+</div>
+<div class="card">
+ <div class="card-head"><span class="step-badge" id="patternBadge"></span><span class="tense-label" id="tenseLabel"></span></div>
+ <div class="voice-chip" id="voiceChip"></div>
+ <div class="ja-box"><div class="ja-text" id="jaText"></div></div>
+ <div class="btn-row"><button class="btn btn-ja" id="playJaBtn">🔊 日本語を聴く</button><button class="btn btn-en" id="showAnswerBtn">💡 答え合わせ (英語)</button></div>
+ <button class="btn btn-next" id="nextBtn">⏭ 次のランダム問題へ</button>
+ <div class="answer-box" id="answerBox"><div class="en-text" id="enText"></div><div class="tags" id="tagsBox"></div><button class="btn btn-ja btn-replay" id="replayEnBtn">🔁 英語をもう一度聴く</button></div>
+</div>
+<div class="auto-panel">
+ <div class="auto-header">
+  <div><div class="auto-title">🎧 ハンズフリー自動練習</div><div class="hint">日本語 → 思考タイム → 英語 → 次へ（画面ロック中も続きます）</div></div>
+  <div class="auto-controls"><select id="waitSecSelect" title="思考時間"><option value="3">3秒</option><option value="5" selected>5秒</option><option value="7">7秒</option><option value="10">10秒</option></select><button class="btn-auto" id="autoBtn">▶ 自動スタート</button></div>
+ </div>
+ <div class="status-row"><span id="autoStatus">停止中</span><span class="wake-badge" id="wakeStatus"></span></div>
+</div>
+<div class="counter">練習した問題数: <strong id="countNum">0</strong> 問</div>`;
+
+const WAKE_TEXT = { on: "スリープ防止: ON 🔆", off: "スリープ防止: OFF", waiting: "スリープ防止: 再取得待ち", unsupported: "スリープ防止: 非対応ブラウザ" };
+
+/**
+ * @param {object} o
+ * @param {(forceStatement?: boolean, presentOnly?: boolean) => object} o.generateAB
+ * @param {[number, number]} [o.mix] 全ミックス時の AB / AD の累積確率（残りが CABD）
+ * @param {number} [o.cabdAB] CABD の土台に AB を使う確率
+ * @param {ReturnType<typeof createWordData>} o.words パーツBの単語データ
+ * @param {string} o.wordLabel 「動詞」「形容詞」など
+ */
+function startDrill({ generateAB, mix = [0.5, 0.75], cabdAB = 0.7, words, wordLabel }) {
+  const $ = id => document.getElementById(id);
+  const app = document.querySelector(".container");
+  app.innerHTML = TEMPLATE(document.title);
+  const answerBox = $("answerBox"), autoBtn = $("autoBtn");
+  let mode = "mix", q = null, count = 0, auto = false, run = 0;
+
+  const generators = { ab: () => generateAB(), ad: () => generateAD(), cabd: () => generateCABD(generateAB, cabdAB) };
+  const pickMode = () => { const r = Math.random(); return r < mix[0] ? "ab" : r < mix[1] ? "ad" : "cabd"; };
+  const jaSpeech = () => q.ja.replace(/（.*?）|[〜「」]/g, "");
+  const answered = () => answerBox.classList.contains("visible");
+  const setStatus = t => { $("autoStatus").textContent = t; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const voiceNote = () => ({ ready: "", loading: "（代わりの声）", fallback: "（端末の声）" })[voiceState.state];
+
+  function renderJa() {
+    if (!q) return;
+    if ($("hideJaCheck").checked && !answered())
+      $("jaText").innerHTML = '<span class="ja-hidden">🙈 耳だけで聴き取り中…<br><small>（「日本語を聴く」で再生）</small></span>';
+    else $("jaText").textContent = q.ja;
+  }
+
+  function newQuestion(say = false) {
+    answerBox.classList.remove("visible");
+    if (!words.size()) {   // 単語未読込：問題を作らず読込を促す
+      q = null;
+      ["patternBadge", "tenseLabel", "tagsBox"].forEach(id => { $(id).textContent = ""; });
+      $("jaText").textContent = `「📂 JSON読込」で${wordLabel}の単語ファイル（${words.file}）を読み込んでください`;
+      return;
+    }
+    q = generators[mode === "mix" ? pickMode() : mode]();
+    $("patternBadge").textContent = q.pattern;
+    $("tenseLabel").textContent = q.tenseName;
+    $("enText").textContent = q.en;
+    $("tagsBox").innerHTML = q.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join("");
+    renderJa();
+    prefetch(jaSpeech(), "ja");
+    prefetch(q.en, "en");
+    if (say) playJa();
+  }
+
+  const playJa = () => q && speak(jaSpeech(), "ja", 1.05);
+  const playEn = () => q && speak(q.en, "en", parseFloat($("speedSelect").value));
+  function revealAndPlayEn() {
+    if (!q) return;
+    if (!answered()) { answerBox.classList.add("visible"); $("countNum").textContent = ++count; renderJa(); }
+    return playEn();
+  }
+
+  async function autoCycle() {
+    const id = ++run, alive = () => auto && id === run;
+    while (alive()) {
+      newQuestion();
+      setStatus(`🔊 日本語を読み上げ中${voiceNote()}...`);
+      await playJa();
+      for (let s = +$("waitSecSelect").value; s > 0 && alive(); s--) {
+        setStatus(`🗣️ 英語で話してください（あと ${s} 秒）`);
+        await sleep(1000);
+      }
+      if (!alive()) return;
+      setStatus(`💡 答え合わせ（英語読み上げ中）${voiceNote()}...`);
+      await revealAndPlayEn();
+      if (!alive()) return;
+      setStatus("次の問題へ移動します...");
+      await sleep(1800);
+    }
+  }
+
+  function setAuto(on) {
+    if (on && !words.size()) return alert(`先に「📂 JSON読込」で ${words.file} を読み込んでください`);
+    auto = on;
+    autoBtn.textContent = on ? "⏹ ストップ" : "▶ 自動スタート";
+    autoBtn.classList.toggle("running", on);
+    keepAlive(on);
+    if (on) return autoCycle();
+    run++;
+    stop();
+    setStatus("停止中");
+  }
+
+  // 操作イベント
+  document.querySelectorAll(".level-btn").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".level-btn").forEach(b => b.classList.toggle("active", b === btn));
+    mode = btn.dataset.mode;
+    if (!auto) newQuestion(true);
+  }));
+  $("hideJaCheck").addEventListener("change", renderJa);
+  $("playJaBtn").addEventListener("click", playJa);
+  $("showAnswerBtn").addEventListener("click", revealAndPlayEn);
+  $("replayEnBtn").addEventListener("click", playEn);
+  $("nextBtn").addEventListener("click", () => auto ? (stop(), autoCycle()) : newQuestion(true));
+  autoBtn.addEventListener("click", () => setAuto(!auto));
+  bindMediaKeys(document.title, { play: () => setAuto(true), pause: () => setAuto(false) });
+
+  // 画面スリープ防止：表示中は常に ON（初回に失敗しても操作時に再試行）
+  onWakeLockChange(s => { $("wakeStatus").textContent = WAKE_TEXT[s]; $("wakeStatus").classList.toggle("active", s === "on"); });
+  setWakeLock(true);
+  document.addEventListener("pointerdown", () => setWakeLock(true), { passive: true });
+
+  // 音声モデルの状態表示（ダウンロード中・使えないときは、代わりの声で読み上げていることを伝える）
+  const VOICE_CHIP = {
+    loading: p => `⏳ 音声モデルをダウンロード中… ${p}%（それまでは代わりの声で読み上げます）`,
+    fallback: () => voiceState.waiting ? "🔇 音声ファイル未選択のため、端末の声で読み上げています（画面下の「📁 音声ファイルを選ぶ」）"
+      : "⚠ 日本語の音声モデルを使えないため、端末の声で読み上げています",
+    ready: () => "",
+  };
+  const showVoice = () => { $("voiceChip").textContent = VOICE_CHIP[voiceState.state](voiceState.progress); };
+  document.addEventListener("voicestate", showVoice);
+  showVoice();
+
+  // パーツBの単語を JSON で差し替え
+  const showWordInfo = () => { $("wordInfo").textContent = `パーツB（${wordLabel}）: ${words.size() ? words.size() + "語" : "未読込"}`; };
+  bindWordFileUI(words, {
+    input: $("wordFile"), loadBtn: $("wordLoad"), exportBtn: $("wordExport"),
+    onChange: () => { showWordInfo(); if (!auto) newQuestion(); },
+    notify: msg => alert(msg),
+  });
+  showWordInfo();
+
+  newQuestion();
+}
+
+// ===== このページのデータ =====
+// パーツB：単語は jisei_verbs.json を「📂 JSON読込」で読み込む（形式はこのページ末尾の注記と冒頭メモ【JSON】）
+const VERBS = [];
+
+function generateAB(forceStatement = false, presentOnly = false) {
+  const s = rand(SUBJECTS), v = rand(VERBS);
+  const tense = presentOnly ? "habit" : rand(["habit", "past", "prog", "future"]);
+  const form = rand(forceStatement ? ["pos", "neg"] : ["pos", "neg", "q"]);
+  const S = s.en[0].toUpperCase() + s.en.slice(1);
+  // 時制ごとに [英語, 日本語] を 肯定・否定・疑問 で定義
+  const T = {
+    habit: { name: presentOnly ? "未来を現在形で表現" : "普段のこと・習慣",
+      pos: [`${S} ${s.is3rd ? v.s : v.base}.`, `${s.ja}（普段）${v.jaBase}。`],
+      neg: [`${S} ${s.is3rd ? "doesn't" : "don't"} ${v.base}.`, `${s.ja}（普段）${v.jaNeg}。`],
+      q: [`${s.is3rd ? "Does" : "Do"} ${s.en} ${v.base}?`, `${s.ja}（普段）${v.jaBase}の？`] },
+    past: { name: "過去",
+      pos: [`${S} ${v.past}.`, `${s.ja}${v.jaPast}。`], neg: [`${S} didn't ${v.base}.`, `${s.ja}${v.jaPastNeg}。`], q: [`Did ${s.en} ${v.base}?`, `${s.ja}${v.jaPast}の？`] },
+    prog: { name: "今している最中",
+      pos: [`${s.be} ${v.ing}.`, `${s.ja}今、${v.jaIng}。`], neg: [`${s.beNeg} ${v.ing}.`, `${s.ja}今、${v.jaIng}わけではない。`], q: [`${s.beQ} ${v.ing}?`, `${s.ja}今、${v.jaIng}の？`] },
+    future: { name: "未来 (going to)",
+      pos: [`${s.be} going to ${v.base}.`, `${s.ja}${v.jaBase}つもりだ（予定だ）。`], neg: [`${s.beNeg} going to ${v.base}.`, `${s.ja}${v.jaBase}つもりはない。`], q: [`${s.beQ} going to ${v.base}?`, `${s.ja}${v.jaBase}つもりなの？`] },
+  }[tense];
+  const [en, ja] = T[form];
+  return { pattern: "パーツA × パーツB", tenseName: T.name, en, ja,
+    tags: [tag("tag-a", `A: ${T.name} (${FORM_NAME[form]})`), tag("tag-b", `B[${v.cat}]: ${v.base}`)] };
+}
+
+// 読み込む JSON は次の形のオブジェクトの配列：
+//   { "cat": "一般", "base": "go home", "past": "went home", "s": "goes home", "ing": "going home", "jaBase": "帰る", "jaPast": "帰った", "jaIng": "帰っている", "jaNeg": "帰らない", "jaPastNeg": "帰らなかった" }
+const words = createWordData({ key: "jisei_verbs", list: VERBS, required: ["cat", "base", "past", "s", "ing", "jaBase", "jaPast", "jaIng", "jaNeg", "jaPastNeg"] });
+
+startDrill({ words, wordLabel: "動詞", generateAB, mix: [0.45, 0.75], cabdAB: 0.65 });
+</script>
+</body>
+</html>
