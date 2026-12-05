@@ -1,0 +1,4 @@
+# モデル・WASM・zip はバイナリ（改行変換で壊さない）
+*.onnx binary
+*.wasm binary
+*.zip binary
