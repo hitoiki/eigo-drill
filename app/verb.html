@@ -77,7 +77,7 @@
 基本はアプリ（PWA）として使う：
 1. iPhone の Safari で https://hitoiki.github.io/eigo-drill/ を開く（リポジトリ直下の index.html がメニュー）。
 2. 共有ボタン →「ホーム画面に追加」。以後はホーム画面のアイコンから開く。
-3. 初回だけ音声モデルなど約190MBを読む（Wi-Fi 推奨。メニューの「音声を保存」で先に読める）。sw.js が保存するので、2回目からはオフラインでも動く。
+3. 初回だけ英語の音声モデルなど約90MBを読む（Wi-Fi 推奨。メニューの「音声を保存」で先に読める）。sw.js が保存するので、2回目からはオフラインでも動く。
 ・フォルダ構成：直下に index.html / sw.js / manifest.webmanifest / icons/、ページと単語JSONは app/、音声ファイルは voice/。
 ・ページや JSON を直して push すれば、次に開いたとき（ネットにつながっていれば）新しい版になる。sw.js の SHELL を変えたら VERSION を上げる。
 
@@ -95,8 +95,9 @@
 ▶を押し、保存したHTMLを選べばSafariで動きます！（要ネット接続）
 
 【音声モデル】
-日本語と英語で別のモデルを使う。ページ末尾の「日本語」「英語」の選択欄で切り替え、選択はブラウザに保存（data: URL で開いたときはその回だけ）。
-・日本語：CSS10（既定・男性）/ つくよみちゃん / メラ / Miko（いずれも piper-plus 用の多言語モデル）。
+日本語は既定で端末の声（モデルを使わない）、英語は英語モデル。ページ末尾の「日本語」「英語」の選択欄で切り替え、選択はブラウザに保存（data: URL で開いたときはその回だけ）。
+・日本語：端末の声（既定。男性の声があれば優先：iOS は Otoya、Windows は Ichiro など）/ CSS10（男性）/ つくよみちゃん / メラ / Miko（いずれも piper-plus 用の多言語モデル）。
+  端末の声はモデルを読まないので速いが、画面ロック中のハンズフリーでは止まることがある（iOS の speechSynthesis の制限）。
 ・英語：john（既定・男性）/ LJSpeech / joe・norman・bryce・mike・ryan（男性。rhasspy/piper-voices）/ 日本語と同じモデル。
   英語専用モデル（john など）は日本語を話せない。英語モデルは日本語の後に読み込み、準備前・失敗時は英語も日本語モデルで読む。
   ryan だけ非商用ライセンス（CC BY-NC-SA 4.0）。
@@ -116,7 +117,8 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
   ページが取りに行くファイルと同じ名前のものは、ダウンロードせず選んだファイルを使う（ファイル名は変えないこと）。
   data: URL で開くと覚えておけないので、開くたびに選び直す。
 ・「🌐 ネットから読む」を一度押すと、次からは自動でネットから読む（data: URL で開いたときを除く）。
-・既定（CSS10 + john）に要るファイル（合計 約200MB）：
+・既定（日本語は端末の声 + 英語 john）に要るのは john の2ファイルと ort-wasm-simd-threaded.jsep.wasm（合計 約90MB）。
+  日本語も CSS10 にするときに要るファイルを含めた一覧（合計 約200MB）：
   css10-ja-6lang-fp16.onnx / config.json …… CSS10 本体と設定
     https://huggingface.co/ayousanz/piper-plus-css10-ja-6lang/resolve/main/ （の下に各ファイル名）
   en_US-john-medium.onnx / en_US-john-medium.onnx.json …… john 本体と設定
@@ -519,7 +521,8 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
     // ===== 音声再生 =====
     // - piper-plus でブラウザ内合成した WAV を 1 つの <audio> で再生（参考/voiceDemo.html）
     // - 発話の合間は無音ループを流して iOS のバックグラウンド・画面ロック中も止まらないようにする（参考/loopDemo.html）
-    // - 日本語と英語で別のモデルを使う。英語モデルの準備前・失敗時は日本語モデル（多言語対応）で英語も読み、
+    // - 日本語は既定で端末の声（speechSynthesis。モデルを読まないので軽い）、英語は英語モデル。モデルを選べば日本語もモデルで読む。
+// - 英語モデルの準備前・失敗時は日本語モデル（多言語対応）で英語も読み、
     //   日本語モデルも使えなければ speechSynthesis（端末の声）で代用する
 
     // 音声モデル。言語ごとに、下の候補か、piper 形式 .onnx の URL / HuggingFace のリポジトリ名を選べる。
@@ -530,7 +533,8 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
     const rhasspy = (name, license) => ({ name: `${name}（男性）`, credit: `英語: ${name} (rhasspy/piper-voices, ${license})`,
       url: `${HF}rhasspy/piper-voices/resolve/main/en/en_US/${name}/medium/en_US-${name}-medium.onnx` });
     const VOICES = {
-      ja: { label: "日本語", def: "css10", presets: {
+      ja: { label: "日本語", def: "device", presets: {
+        device: { name: "端末の声（モデルなし）", credit: "日本語: 端末の声" },
         tsukuyomi: { name: "つくよみちゃん（女性）", credit: "Piper Plus:つくよみちゃん",
           url: `${HF}ayousanz/piper-plus-tsukuyomi-chan/resolve/main/tsukuyomi-chan-6lang-fp16.onnx` },
         css10: { name: "CSS10（男性）", credit: "Piper Plus:CSS10",
@@ -549,7 +553,7 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
     for (const [lang, v] of Object.entries(VOICES)) {
       v.key = `voice_model_${lang}`;
       try { v.model = localStorage.getItem(v.key) || v.def; } catch { v.model = v.def; }
-      Object.assign(v, { engine: null, state: "loading", progress: 0, loadId: 0, speed: 1 });
+      Object.assign(v, { engine: null, state: v.model === "device" ? "ready" : "loading", progress: 0, loadId: 0, speed: 1 });
       try { v.speed = +localStorage.getItem(`voice_speed_${lang}`) || 1; } catch {}
     }
     const voiceOf = lang => {
@@ -620,8 +624,10 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
     function updateVoiceState() {
       const used = Object.values(VOICES).filter(v => v.model !== "same");
       const loading = used.find(v => v.state === "loading");
-      const noVoice = VOICES.ja.state === "fallback" || VOICES.ja.state === "waiting";
-      voiceState.waiting = VOICES.ja.state === "waiting"; // 音声ファイル未選択
+          // 声の良し悪しを決めるモデル：ふつうは日本語モデル（英語も代わりに読む）。日本語が端末の声なら英語モデル
+          const lead = VOICES.ja.model === "device" && VOICES.en.model !== "same" ? VOICES.en : VOICES.ja;
+          const noVoice = lead.state === "fallback" || lead.state === "waiting";
+          voiceState.waiting = lead.state === "waiting"; // 音声ファイル未選択
       setVoiceState(loading ? "loading" : noVoice ? "fallback" : "ready", loading?.progress ?? 100);
       badgeText.textContent = [
         ...used.map(v => v.state === "loading" ? `${v.label}モデル準備中… ${v.progress}%`
@@ -691,7 +697,7 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
       if (old) queue.then(() => old.dispose?.()).catch(() => {});
       clearCache(lang === "ja" ? "" : lang); // 英語は日本語モデルで代用することがあるので、日本語の変更では全部消す
       renderSelect(lang);
-      if (v.model === "same") return Promise.resolve(set("ready", 100));
+      if (v.model === "same" || v.model === "device") return Promise.resolve(set("ready", 100)); // モデルを読まない
       set("loading", 0);
       return loadLibs().then(({ PiperPlus, ort }) => PiperPlus.initialize({
         model: modelUrl(lang), ort, showModelNotice: false,
@@ -750,7 +756,7 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
     try { voiceSource = localStorage.getItem("voice_source"); } catch {}
     if (served || voiceSource === "net") startVoices();
     else {
-      Object.values(VOICES).forEach(v => { v.state = "waiting"; });
+      Object.values(VOICES).forEach(v => { if (v.model !== "device") v.state = "waiting"; });
       updateVoiceState();
       document.body.append(bar);
     }
@@ -781,11 +787,19 @@ http(s) で開いたとき（PWA・ローカルサーバー）は、下のファ
       return cache.get(key);
     }
 
+    // 端末の声は男性の声を優先（iOS・Mac: Otoya / Hattori、Windows: Ichiro / Keita など）。なければその言語の既定の声
+    const MALE = /Otoya|Hattori|Ichiro|Keita|Daniel|Aaron|Fred|David|Guy|Mark|Alex/i;
+    function deviceVoice(lang) {
+      const vs = speechSynthesis.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase().startsWith(lang));
+      return vs.find(v => MALE.test(v.name)) ?? vs.find(v => v.default) ?? vs[0] ?? null;
+    }
+    window.speechSynthesis?.getVoices(); // 声の一覧は非同期で用意されるので、早めに頼んでおく
+
     function fallbackSpeak(text, lang, rate) {
       return new Promise(resolve => {
         if (!window.speechSynthesis) return setTimeout(resolve, 1000);
         const u = new SpeechSynthesisUtterance(text);
-        Object.assign(u, { lang: lang === "ja" ? "ja-JP" : "en-US", rate: rate * VOICES[lang].speed, onend: resolve, onerror: resolve });
+        Object.assign(u, { lang: lang === "ja" ? "ja-JP" : "en-US", voice: deviceVoice(lang), rate: rate * VOICES[lang].speed, onend: resolve, onerror: resolve });
         speechSynthesis.speak(u);
       });
     }

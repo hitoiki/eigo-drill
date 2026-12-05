@@ -55,15 +55,15 @@ button:disabled{opacity:.5}
   </div>
 
   <div class="box">
-    <b>🔊 音声の保存</b>（初回だけ約190MB。Wi-Fi 推奨）<br>
+    <b>🔊 音声の保存</b>（初回だけ約90MB。Wi-Fi 推奨）<br>
     <span id="voiceStatus">確認中…</span><br>
     <button id="voiceSave" style="margin-top:8px">音声を保存</button>
   </div>
 </main>
 <script>
-// 音声ファイル一式（各ページが使う既定モデル CSS10 + john と辞書など）。sw.js が保存する
-const VOICE = ["css10-ja-6lang-fp16.onnx", "config.json", "en_US-john-medium.onnx", "en_US-john-medium.onnx.json",
-  "piper_plus_wasm_bg.wasm", "ort-wasm-simd-threaded.jsep.wasm", "pinyin_single.json", "pinyin_phrases.json"].map(n => `voice/${n}`);
+// 既定で使う音声ファイル（英語モデル john と推論エンジン。日本語は端末の声なのでファイル不要）。sw.js が保存する
+// 日本語もモデル（CSS10 など）にしたときのファイルは、そのページを開いたときに保存される
+const VOICE = ["en_US-john-medium.onnx", "en_US-john-medium.onnx.json", "ort-wasm-simd-threaded.jsep.wasm"].map(n => `voice/${n}`);
 const $ = id => document.getElementById(id);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 if (!standalone) $("install").style.display = "block";
