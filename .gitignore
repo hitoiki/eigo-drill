@@ -1,0 +1,50 @@
+# ===== OS =====
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ===== エディタ・IDE =====
+# JetBrains（Rider）：共有する設定は残し、個人ごとのファイルだけ除外
+# （.idea/.idea.English1/.idea/.gitignore でも除外している）
+.idea/**/workspace.xml
+.idea/**/tasks.xml
+.idea/**/usage.statistics.xml
+.idea/**/shelf/
+.idea/**/dataSources/
+.idea/**/dataSources.local.xml
+.idea/**/httpRequests/
+# Visual Studio / VS Code
+.vs/
+*.user
+*.suo
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+# Vim / Emacs
+*.swp
+*.swo
+*~
+
+# ===== ビルド成果物・依存 =====
+bin/
+obj/
+node_modules/
+__pycache__/
+*.pyc
+dist/
+build/
+
+# ===== ログ・一時ファイル =====
+*.log
+*.tmp
+*.bak
+
+# ===== 秘密情報・個人設定 =====
+.env
+.env.*
+!.env.example
+# Claude Code の個人設定（launch.json などの共有設定は残す）
+.claude/settings.local.json
