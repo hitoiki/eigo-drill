@@ -4,7 +4,7 @@
     {
       "name": "base",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "英語システム"],
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "."],
       "port": 8765
     }
   ]

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英語ドリル</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英語ドリル">
+<meta name="theme-color" content="#2563eb">
+<!--
+【AI・開発者向けメモ】
+アプリ（PWA）の起動画面。ここから3つのページ（app/ 以下）を開く。
+・GitHub Pages（https://hitoiki.github.io/eigo-drill/）で公開し、iPhone の Safari で開いて「共有 → ホーム画面に追加」で使う想定。
+・sw.js が一度読んだファイル（ページ・単語 JSON・voice/ の音声モデルなど）を保存し、2回目からはオフラインでも動く。
+・「音声を保存」は voice/ のファイルを先に読んでおくボタン（Wi-Fi のときに押す想定）。
+・各ページの使い方・JSON 形式などは、それぞれの HTML 冒頭のメモを参照。
+-->
+<style>
+:root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--soft:#eff6ff}
+@media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--soft:#1e3a8a33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+a.card{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:16px;margin-bottom:12px;text-decoration:none;color:inherit;box-shadow:0 1px 2px #0000000d}
+a.card:active{transform:scale(.98)}
+.emoji{font-size:30px;width:48px;height:48px;display:grid;place-items:center;background:var(--soft);border-radius:12px;flex:none}
+.card b{display:block;font-size:16px}
+.card span{color:var(--muted);font-size:13px}
+.box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-top:20px;font-size:13px;color:var(--muted);line-height:1.7}
+.box b{color:var(--text)}
+button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:8px 14px;background:var(--primary);color:#fff}
+button:disabled{opacity:.5}
+#install{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>🗣️ 英語ドリル</h1>
+  <p class="sub">聴いて・話して・覚える。音声つき、オフラインでも使えます。</p>
+
+  <a class="card" href="app/jisei.html"><div class="emoji">⏱️</div><div><b>4つの時制 瞬間英作文</b><span>普段・過去・今・未来を動詞で</span></div></a>
+  <a class="card" href="app/eigo_drill_wake_lock.html"><div class="emoji">🎨</div><div><b>4つの時制 瞬間英作文（形容詞）</b><span>be動詞＋形容詞で4つの時制</span></div></a>
+  <a class="card" href="app/verb.html"><div class="emoji">🃏</div><div><b>かたまりの動詞 フラッシュカード</b><span>英⇄日のカードとハンズフリー練習</span></div></a>
+
+  <div class="box" id="install">
+    <b>📱 アプリとして使う</b><br>
+    Safari の共有ボタン（□↑）→「ホーム画面に追加」で、アイコンから開けるようになります。
+  </div>
+
+  <div class="box">
+    <b>🔊 音声の保存</b>（初回だけ約190MB。Wi-Fi 推奨）<br>
+    <span id="voiceStatus">確認中…</span><br>
+    <button id="voiceSave" style="margin-top:8px">音声を保存</button>
+  </div>
+</main>
+<script>
+// 音声ファイル一式（各ページが使う既定モデル CSS10 + john と辞書など）。sw.js が保存する
+const VOICE = ["css10-ja-6lang-fp16.onnx", "config.json", "en_US-john-medium.onnx", "en_US-john-medium.onnx.json",
+  "piper_plus_wasm_bg.wasm", "ort-wasm-simd-threaded.jsep.wasm", "pinyin_single.json", "pinyin_phrases.json"].map(n => `voice/${n}`);
+const $ = id => document.getElementById(id);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (!standalone) $("install").style.display = "block";
+
+async function savedCount() {
+  if (!("caches" in window)) return 0;
+  const c = await caches.open("files-1"); // sw.js の FILES_CACHE と同じ名前
+  const hits = await Promise.all(VOICE.map(u => c.match(new URL(u, location.href).href)));
+  return hits.filter(Boolean).length;
+}
+async function showStatus() {
+  const n = await savedCount();
+  $("voiceStatus").textContent = n === VOICE.length ? "✅ 保存済み（オフラインでも声が出ます）"
+    : `未保存 ${VOICE.length - n} / ${VOICE.length} ファイル（ドリルを開いたときにも自動で保存されます）`;
+  $("voiceSave").disabled = n === VOICE.length;
+}
+
+$("voiceSave").addEventListener("click", async () => {
+  $("voiceSave").disabled = true;
+  navigator.storage?.persist?.().catch(() => {}); // 保存データを消されにくくする（効くかはブラウザ次第）
+  for (const [i, u] of VOICE.entries()) {
+    $("voiceStatus").textContent = `保存中… ${i + 1} / ${VOICE.length}（${u.split("/").pop()}）`;
+    try { const r = await fetch(u); await r.arrayBuffer(); } catch { $("voiceStatus").textContent = "保存できませんでした。通信を確認してもう一度押してください"; $("voiceSave").disabled = false; return; }
+  }
+  showStatus();
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(showStatus).catch(showStatus);
+} else showStatus();
+</script>
+</body>
+</html>

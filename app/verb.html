@@ -64,11 +64,24 @@
   <script type="importmap">
   {"imports":{"piper-plus":"https://unpkg.com/piper-plus@0.9.1/src/index.js","@piper-plus/g2p":"https://cdn.jsdelivr.net/npm/@piper-plus/g2p@0.5.0/src/index.js","onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs"}}
   </script>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2563eb">
 </head>
 <!--
 【AI・開発者向けメモ】
 
 【開く想定手順】
+基本はアプリ（PWA）として使う：
+1. iPhone の Safari で https://hitoiki.github.io/eigo-drill/ を開く（リポジトリ直下の index.html がメニュー）。
+2. 共有ボタン →「ホーム画面に追加」。以後はホーム画面のアイコンから開く。
+3. 初回だけ音声モデルなど約190MBを読む（Wi-Fi 推奨。メニューの「音声を保存」で先に読める）。sw.js が保存するので、2回目からはオフラインでも動く。
+・フォルダ構成：直下に index.html / sw.js / manifest.webmanifest / icons/、ページと単語JSONは app/、音声ファイルは voice/。
+・ページや JSON を直して push すれば、次に開いたとき（ネットにつながっていれば）新しい版になる。sw.js の SHELL を変えたら VERSION を上げる。
+
+別の方法（HTMLだけを data: URL で開く。voice/ や既定のJSONは使えない）：
 標準「ショートカット」アプリで作成します（初回のみ）。
 「＋」で新規作成し、以下を順に追加：
 1.「ファイルを選択」
@@ -95,8 +108,10 @@
   ページ内の「英語速度」などの再生速度は、これに掛け算でかかる。
 ・表記：つくよみちゃんは「Piper Plus:つくよみちゃん」が利用条件で必須。ほかもモデル名とライセンスをページ末尾に出している。
 
-【音声ファイル（端末に置いてダウンロードを省く）】
-開くと画面下に「📁 音声ファイルを選ぶ / 🌐 ネットから読む」が出る。選ぶまでは端末の声で読む。
+【音声ファイル】
+http(s) で開いたとき（PWA・ローカルサーバー）は、下のファイルを ../voice/ から自動で読む（ボタン操作は不要）。
+  voice/ にないファイル・読めなかったファイルは、下の URL（ネット）から取る。
+以下は data: URL で開いたとき。開くと画面下に「📁 音声ファイルを選ぶ / 🌐 ネットから読む」が出る。選ぶまでは端末の声で読む。
 ・端末（iPhone の「ファイル」アプリなど）のフォルダに下のファイルを置き、「📁 音声ファイルを選ぶ」でまとめて選ぶ。
   ページが取りに行くファイルと同じ名前のものは、ダウンロードせず選んだファイルを使う（ファイル名は変えないこと）。
   data: URL で開くと覚えておけないので、開くたびに選び直す。
@@ -118,7 +133,8 @@
 【JSON】
 カードの単語はHTMLに書かず、verb_flashcards.json に分けてある。JSONは基本的にAIが作る想定。
 ・JSONはHTMLと別のフォルダに置く運用を想定（同じフォルダとは限らない）。ページはファイル選択で読むだけで、場所は問わない。
-・初回は「📂 JSON読込」で verb_flashcards.json（またはAIが作ったJSON）を読み込む。読み込むまでは単語なしで、読込を促す表示になる。
+・http(s) で開いたときは、単語を読み込んでいなければ同じフォルダの verb_flashcards.json を自動で使う（ブラウザには保存しない）。
+・data: URL で開いたときは、初回に「📂 JSON読込」で verb_flashcards.json（またはAIが作ったJSON）を読み込む。読み込むまでは単語なしで、読込を促す表示になる。
 ・単語を増やす・直すときは verb_flashcards.json を編集（AIに頼む）して読み込み直す。
 ・頼まれたら、下の形式の正しいJSON（コメントなし、ダブルクォート）だけを出力する。
 ・「⬇ 書き出し」で今の単語をJSONで保存（見本になる）。
@@ -490,6 +506,16 @@
 
   <script type="module">
 
+    // ===== アプリ（PWA） =====
+    // サイトから開いたとき：オフライン用の Service Worker（../sw.js）を登録し、ページ末尾に起動画面へのリンクを出す。
+    // ホーム画面に追加したアプリには戻るボタンがないので、このリンクでメニューに戻る
+    if (/^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker?.register("../sw.js").catch(() => {});
+      const home = Object.assign(document.createElement("a"), { href: "../index.html", textContent: "🏠 メニューへ" });
+      home.style.cssText = "display:block;text-align:center;font-size:14px;margin:20px 0 4px;color:inherit";
+      document.body.append(home);
+    }
+
     // ===== 音声再生 =====
     // - piper-plus でブラウザ内合成した WAV を 1 つの <audio> で再生（参考/voiceDemo.html）
     // - 発話の合間は無音ループを流して iOS のバックグラウンド・画面ロック中も止まらないようにする（参考/loopDemo.html）
@@ -622,23 +648,32 @@
     // また、「📁 音声ファイルを選ぶ」で選んだファイルと同じ名前のファイルを取りに行くときは、ダウンロードせずそれを返す
     // （モデル .onnx・設定 .onnx.json / config.json・日本語辞書入りの piper_plus_wasm_bg.wasm・ort-wasm-*.wasm）。
     // config.json は名前がかぶるので、同じ場所の .onnx も選ばれているときだけ使う。
+    // サイト（GitHub Pages など）から開いたときは、同じサイトの voice/ に置いた既定のファイル一式を使う。
     const localFiles = new Map(); // ファイル名 -> File
+    const served = /^https?:$/.test(location.protocol);
+    const VOICE_DIR = new URL("../voice/", location.href).href;
+    const BUNDLED = new Set(["css10-ja-6lang-fp16.onnx", "config.json", "en_US-john-medium.onnx", "en_US-john-medium.onnx.json",
+      "piper_plus_wasm_bg.wasm", "ort-wasm-simd-threaded.jsep.wasm", "pinyin_single.json", "pinyin_phrases.json"]);
     const fileName = url => decodeURIComponent(String(url).split(/[?#]/)[0].split("/").pop());
     const dirOf = url => String(url).split(/[?#]/)[0].replace(/[^/]*$/, "");
-    function localFile(url) {
+    /** url の代わりに使う File（端末のファイル）か URL（voice/）。なければ undefined */
+    function localSource(url) {
       const name = fileName(url);
-      if (localFiles.has(name) && name !== "config.json") return localFiles.get(name);
+      const has = n => localFiles.has(n) || (served && BUNDLED.has(n));
+      const get = n => localFiles.get(n) ?? VOICE_DIR + n;
+      if (has(name) && name !== "config.json") return get(name);
       if (name !== "config.json" && !name.endsWith(".onnx.json")) return undefined;
-      // 同じ場所の .onnx が選ばれていれば、その設定として config.json を使う（.onnx.json がないモデル用。オフラインでも探しに行かない）
-      const paired = Object.keys(VOICES).map(modelUrl).some(m => dirOf(m) === dirOf(url) && localFiles.has(fileName(m)));
-      return paired ? localFiles.get("config.json") : undefined;
+      // 同じ場所の .onnx が手元にあれば、その設定として config.json を使う（.onnx.json がないモデル用。オフラインでも探しに行かない）
+      const paired = Object.keys(VOICES).map(modelUrl).some(m => dirOf(m) === dirOf(url) && has(fileName(m)));
+      return paired && has("config.json") ? get("config.json") : undefined;
     }
     const fetch0 = window.fetch.bind(window);
     window.fetch = async (input, init) => {
-      const url = String(input?.url ?? input), file = localFile(url);
-      const res = file
-        ? new Response(file, { headers: { "content-type": url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream", "content-length": String(file.size) } })
-        : await fetch0(input, init);
+      const url = String(input?.url ?? input), src = localSource(url);
+      let res = src instanceof File
+        ? new Response(src, { headers: { "content-type": url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream", "content-length": String(src.size) } })
+        : src ? await fetch0(src).catch(() => null) : null;
+      if (!res?.ok) res = await fetch0(input, init); // voice/ になければ元の場所から
       if (!res.ok || !/(\.onnx\.json|config\.json)(\?|$)/.test(url)) return res;
       try {
         const c = await res.clone().json();
@@ -708,11 +743,12 @@
       startVoices();
     }
 
-    // 起動時：「ネットから読む」を選んだことがあればすぐ読み込む。なければ音声ファイルを選ぶまで端末の声で待つ
+    // 起動時：サイトから開いたとき（voice/ がある）か、「ネットから読む」を選んだことがあればすぐ読み込む。
+    // data: URL で開いたときは、音声ファイルを選ぶまで端末の声で待つ
     Object.keys(VOICES).forEach(renderSelect);
     let voiceSource = null;
     try { voiceSource = localStorage.getItem("voice_source"); } catch {}
-    if (voiceSource === "net") startVoices();
+    if (served || voiceSource === "net") startVoices();
     else {
       Object.values(VOICES).forEach(v => { v.state = "waiting"; });
       updateVoiceState();
@@ -885,6 +921,12 @@
           use(check(data));
           save(JSON.stringify(data));
           return data.length;
+        },
+        /** 単語が空なら、同じサイトの {key}.json を読む（サイトから開いたときだけ。保存はせず、自分で読み込んだ単語が優先） */
+        async loadDefault() {
+          if (list.length || !/^https?:$/.test(location.protocol)) return 0;
+          try { const r = await fetch(`${key}.json`); if (r.ok) use(check(await r.json())); } catch (e) { console.error(e); }
+          return list.length;
         },
         /** 今の単語を JSON ファイルで保存（自作するときの見本になる） */
         download() {
@@ -1433,6 +1475,8 @@
     loadProgress();
     initEventListeners();
     buildDeck();
+    // サイトから開いたときは、同じ場所の単語 JSON を最初から使う
+    words.loadDefault().then(n => { if (n) { $("word-info").textContent = `単語: ${n}語`; buildDeck(); } });
   </script>
 </body>
 </html>
